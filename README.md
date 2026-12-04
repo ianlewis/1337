@@ -13,7 +13,7 @@ of well-documented and efficient code snippets that can be used as references.
 - [Project Euler Solutions](./euler)
 - [LeetCode Solutions](./leetcode)
 
-## Makefile
+## `Makefile`
 
 The `Makefile` is used for managing files and maintaining code quality. It
 includes a default `help` target that prints all make targets and their
@@ -54,7 +54,7 @@ Maintenance
   clean                     Delete temporary files.
 ```
 
-## Formatting and linting
+## Formatting and Linting
 
 Some `Makefile` targets for basic formatters and linters are included along
 with GitHub Actions pre-submits. Versioning of these tools is done via the
