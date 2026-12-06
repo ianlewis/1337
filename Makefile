@@ -483,5 +483,6 @@ clean: clean-node-modules ## Delete temporary files.
 	$(RM) -r .venv
 	$(RM) -r .uv
 	$(RM) *.sarif.json
-	# TODO(#63): run clean each subdirectory
 	$(MAKE) -C aoc2024 clean
+	$(MAKE) -C cassidoo clean
+	$(MAKE) -C leetcode clean

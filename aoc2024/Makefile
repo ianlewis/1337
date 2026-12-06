@@ -84,5 +84,6 @@ integration-test: ## Run integration tests.
 clean: ## Clean up build files.
 	@echo "Cleaning up build files..."
 	for i in day*; do
+		echo "Cleaning up $${i}..."
 		$(RM) -rf "$${i}/target"
 	done

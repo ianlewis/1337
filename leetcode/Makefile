@@ -131,5 +131,5 @@ go-unit-test: ## Run Go unit tests.
 #####################################################################
 
 .PHONY: clean
-clean: clean-node-modules ## Delete temporary files.
+clean: ## Delete temporary files.
 	@echo "Cleaning up temporary files..."
