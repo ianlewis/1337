@@ -116,5 +116,4 @@ rules:
       - "/\\b[Vv]endored\\b/g"
       - "/\\b[Vv]irtualenv\\b/g"
       - "/\\bv?[0-9]+\\b/g"
->>>>>>> repo-template/main
       - ":white_check_mark:"
