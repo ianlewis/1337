@@ -18,7 +18,13 @@ include include.mk
 #####################################################################
 
 .PHONY: all
-all: test ## Build everything.
+all: test build ## Build everything.
+
+.PHONY: build
+build: ## Build all solutions.
+	@echo "Building all solutions..."
+	$(MAKE) -C aoc2024 build
+	$(MAKE) -C cassidoo build
 
 ## Testing
 #####################################################################
@@ -26,13 +32,15 @@ all: test ## Build everything.
 .PHONY: test
 test: lint unit-test integration-test ## Run all tests.
 
-unit-tests: ## Run unit tests.
+.PHONY: unit-test
+unit-test: ## Run unit tests.
 	@echo "Running unit tests..."
-	$(MAKE) -C aoc2024 unit-tests
-	$(MAKE) -C cassidoo unit-tests
-	$(MAKE) -C leetcode unit-tests
+	$(MAKE) -C aoc2024 unit-test
+	$(MAKE) -C cassidoo unit-test
+	$(MAKE) -C leetcode unit-test
 
-integration-tests: ## Run integration tests.
+.PHONY: integration-test
+integration-test: ## Run integration tests.
 	@echo "Running integration tests..."
 	$(MAKE) -C aoc2024 integration-tests
 

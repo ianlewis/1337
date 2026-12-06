@@ -14,6 +14,48 @@
 
 include ../include.mk
 
+DAYS = $(wildcard day*)
+
+## Build
+#####################################################################
+
+.PHONY: all
+all: test build
+
+.PHONY: build
+build: $(DAYS) ## Build all solutions
+
+define GEN_RULE
+.PHONY: $1
+$1: ## Make each day's solution binary.
+	cargo build --manifest-path "$1/Cargo.toml"
+endef
+
+$(foreach var,$(DAYS),$(eval $(call GEN_RULE,$(var))))
+
+## Tests
+#####################################################################
+
+.PHONY: test
+test: lint unit-test integration-test ## Run all tests.
+
+.PHONY: unit-test
+unit-test: ## Run unit tests.
+	@echo "Running unit tests..."
+	for i in day*; do
+		cargo test --manifest-path "$${i}/Cargo.toml"
+	done
+
+.PHONY: integration-test
+integration-test: ## Run integration tests.
+	@echo "Running integration tests..."
+	for i in day*; do
+		cargo build --manifest-path "$${i}/Cargo.toml"
+		SOLUTION=$$("$${i}/target/debug/$${i}" < "$(SOLUTIONS_REPO)/2024/$${i}/input.txt")
+		EXPECTED="$$(cat "$(SOLUTIONS_REPO)/2024/$${i}/solution.txt")"
+		[ "$${SOLUTION}" == "$${EXPECTED}" ] || (echo "$${i} failed!" && exit 1)
+	done
+
 ## Linters
 #####################################################################
 
@@ -37,45 +79,6 @@ clippy: ## Runs clippy linter.
 		fi
 	done
 	exit "$${exit_code}"
-
-## Solutions
-#####################################################################
-
-DAYS = $(wildcard day*)
-
-.PHONY: all
-all: $(DAYS) ## Build all solutions
-
-define GEN_RULE
-.PHONY: $1
-$1: ## Make each day's solution binary.
-	cargo build --manifest-path "$1/Cargo.toml"
-endef
-
-$(foreach var,$(DAYS),$(eval $(call GEN_RULE,$(var))))
-
-## Tests
-#####################################################################
-
-.PHONY: test
-test: unit-test integration-test ## Run all tests.
-
-.PHONY: unit-test
-unit-test: ## Run unit tests.
-	@echo "Running unit tests..."
-	for i in day*; do
-		cargo test --manifest-path "$${i}/Cargo.toml"
-	done
-
-.PHONY: integration-test
-integration-test: ## Run integration tests.
-	@echo "Running integration tests..."
-	for i in day*; do
-		cargo build --manifest-path "$${i}/Cargo.toml"
-		SOLUTION=$$("$${i}/target/debug/$${i}" < "$(SOLUTIONS_REPO)/2024/$${i}/input.txt")
-		EXPECTED="$$(cat "$(SOLUTIONS_REPO)/2024/$${i}/solution.txt")"
-		[ "$${SOLUTION}" == "$${EXPECTED}" ] || (echo "$${i} failed!" && exit 1)
-	done
 
 ## Maintenance
 #####################################################################

@@ -21,7 +21,29 @@ all: test ## Build everything.
 #####################################################################
 
 .PHONY: test
-test: lint ## Run all tests.
+test: lint unit-test ## Run all tests.
+
+.PHONY: unit-test
+unit-test: go-unit-test ## Run all unit tests.
+
+.PHONY: go-unit-test
+go-unit-test: ## Run Go unit tests.
+	@echo "Running Go unit tests..."
+	exit_code=0
+	proj_files=$$(
+		git ls-files --deduplicate \
+			'go.mod' '*/go.mod' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	for f in $${proj_files}; do
+		echo "Running unit tests for $${f}"
+		(
+			cd "$$(dirname "$${f}")"
+			if ! go test -v ./...; then
+				exit_code=1
+			fi
+		)
+	done
 
 ## Linters
 #####################################################################
@@ -97,31 +119,6 @@ golangci-lint-fix: ## Runs golangci-lint --fix
 
 			cd "$$(dirname "$${f}")"
 			if ! golangci-lint run -c "$${golangci_config_file}" --fix ./...; then
-				exit_code=1
-			fi
-		)
-	done
-
-## Tests
-#####################################################################
-
-.PHONY: unit-test
-unit-test: go-unit-test ## Run all unit tests.
-
-.PHONY: go-unit-test
-go-unit-test: ## Run Go unit tests.
-	@echo "Running Go unit tests..."
-	exit_code=0
-	proj_files=$$(
-		git ls-files --deduplicate \
-			'go.mod' '*/go.mod' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
-	)
-	for f in $${proj_files}; do
-		echo "Running unit tests for $${f}"
-		(
-			cd "$$(dirname "$${f}")"
-			if ! go test -v ./...; then
 				exit_code=1
 			fi
 		)

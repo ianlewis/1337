@@ -20,13 +20,66 @@ include ../include.mk
 DAYS = $(wildcard */)
 
 .PHONY: all
-all: test $(DAYS) ## Build everything.
+all: test build ## Test and build all solutions.
+
+.PHONY: build
+build: $(DAYS) ## Build everything.
+
+define GEN_RULE
+.PHONY: $1
+$1: ## Make each solution binary.
+	cargo build --manifest-path "$1/Cargo.toml"
+endef
+
+$(foreach var,$(DAYS),$(eval $(call GEN_RULE,$(var:/=))))
 
 ## Testing
 #####################################################################
 
 .PHONY: test
-test: lint ## Run all tests.
+test: lint unit-test ## Run all tests.
+
+.PHONY: unit-test
+unit-test: rust-test ts-test ## Run unit tests.
+
+.PHONY: rust-test
+rust-test: ## Run Rust unit tests.
+	@echo "Running Rust unit tests..."
+	exit_code=0; \
+	files=$$(
+		git ls-files --deduplicate \
+			'Cargo.toml' '*/Cargo.toml' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	for f in $${files}; do
+		echo "Running cargo test on $${f}"
+		if ! cargo test --manifest-path "$${f}"; then
+			exit_code=1
+		fi
+	done
+	exit "$${exit_code}"
+
+.PHONY: ts-test
+ts-test: ## Run TypeScript unit tests.
+	@echo "Running TypeScript unit tests..."
+	exit_code=0
+	files=$$(
+		git ls-files --deduplicate \
+			'package.json' '*/package.json' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	for f in $${files}; do
+		echo "Running test on $${f}"
+		if ! (
+			cd "$$(dirname "$${f}")"
+			npm clean-install
+			npm audit signatures
+			npm run test
+		); then
+			exit_code=1
+		fi
+	done
+	exit "$${exit_code}"
 
 ## Linters
 #####################################################################
@@ -68,62 +121,6 @@ clippy: ## Runs clippy linter.
 	for f in $${files}; do
 		echo "Running clippy on $${f}"
 		if ! cargo clippy --manifest-path "$${f}" -- -D warnings; then
-			exit_code=1
-		fi
-	done
-	exit "$${exit_code}"
-
-## Solutions
-#####################################################################
-
-define GEN_RULE
-.PHONY: $1
-$1: ## Make each solution binary.
-	cargo build --manifest-path "$1/Cargo.toml"
-endef
-
-$(foreach var,$(DAYS),$(eval $(call GEN_RULE,$(var:/=))))
-
-## Tests
-#####################################################################
-
-.PHONY: unit-tests
-unit-tests: rust-tests ts-tests ## Run unit tests.
-
-.PHONY: rust-tests
-rust-tests: ## Run Rust unit tests.
-	@echo "Running Rust unit tests..."
-	exit_code=0; \
-	files=$$(
-		git ls-files --deduplicate \
-			'Cargo.toml' '*/Cargo.toml' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
-	)
-	for f in $${files}; do
-		echo "Running cargo test on $${f}"
-		if ! cargo test --manifest-path "$${f}"; then
-			exit_code=1
-		fi
-	done
-	exit "$${exit_code}"
-
-.PHONY: ts-tests
-ts-tests: ## Run TypeScript unit tests.
-	@echo "Running TypeScript unit tests..."
-	exit_code=0
-	files=$$(
-		git ls-files --deduplicate \
-			'package.json' '*/package.json' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
-	)
-	for f in $${files}; do
-		echo "Running test on $${f}"
-		if ! (
-			cd "$$(dirname "$${f}")"
-			npm clean-install
-			npm audit signatures
-			npm run test
-		); then
 			exit_code=1
 		fi
 	done
