@@ -14,37 +14,17 @@
 
 include ../include.mk
 
-DAYS = $(wildcard day*)
-
 ## Build
 #####################################################################
 
 .PHONY: all
-all: test build
-
-.PHONY: build
-build: $(DAYS) ## Build all solutions
-
-define GEN_RULE
-.PHONY: $1
-$1: ## Make each day's solution binary.
-	cargo build --manifest-path "$1/Cargo.toml"
-endef
-
-$(foreach var,$(DAYS),$(eval $(call GEN_RULE,$(var))))
+all: test
 
 ## Tests
 #####################################################################
 
 .PHONY: test
-test: lint unit-test integration-test ## Run all tests.
-
-.PHONY: unit-test
-unit-test: ## Run unit tests.
-	@echo "Running unit tests..."
-	for i in day*; do
-		cargo test --manifest-path "$${i}/Cargo.toml"
-	done
+test: integration-test ## Run all tests.
 
 .PHONY: integration-test
 integration-test: ## Run integration tests.
@@ -60,33 +40,10 @@ integration-test: ## Run integration tests.
 #####################################################################
 
 .PHONY: lint
-lint: clippy ## Run all linters.
-
-.PHONY: clippy
-clippy: ## Runs clippy linter.
-	@echo "Running clippy..."
-	exit_code=0
-	files=$$(
-		git ls-files --deduplicate \
-			'Cargo.toml' \
-			'*/Cargo.toml' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
-	)
-	for f in $${files}; do
-		echo "Running clippy on $${f}"
-		if ! cargo clippy --manifest-path "$${f}" -- -D warnings; then
-			exit_code=1
-		fi
-	done
-	exit "$${exit_code}"
+lint: ## Run all linters.
 
 ## Maintenance
 #####################################################################
 
 .PHONY: clean
 clean: ## Clean up build files.
-	@echo "Cleaning up build files..."
-	for i in day*; do
-		echo "Cleaning up $${i}..."
-		$(RM) -rf "$${i}/target"
-	done

@@ -19,6 +19,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 const (
@@ -28,13 +29,13 @@ const (
 
 func isPalindrome(x int) bool {
 	y := strconv.Itoa(x)
-	z := ""
+	var z strings.Builder
 
 	for i := len(y) - 1; i >= 0; i-- {
-		z += string(y[i])
+		z.WriteString(string(y[i]))
 	}
 
-	return z == y
+	return z.String() == y
 }
 
 func main() {

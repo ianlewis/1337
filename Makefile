@@ -14,6 +14,9 @@
 
 include include.mk
 
+BENCHTIME ?= 1s
+TESTCOUNT ?= 1
+
 ## Build
 #####################################################################
 
@@ -21,10 +24,25 @@ include include.mk
 all: test build ## Build everything.
 
 .PHONY: build
-build: ## Build all solutions.
-	@echo "Building all solutions..."
-	$(MAKE) -C aoc2024 build
-	$(MAKE) -C cassidoo build
+build: rust-build ## Build all solutions.
+
+RUST_SRCS = $(wildcard **/*.rs)
+
+rust-build: $(RUST_SRCS) ## Build all Rust targets.
+	@echo "Building all Rust targets..."
+	exit_code=0
+	proj_files=$$(
+		git ls-files --deduplicate \
+			'Cargo.toml' '*/Cargo.toml' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	for f in $${proj_files}; do
+		echo "Building Rust target for $${f}"
+		if ! cargo build --manifest-path "$${f}"; then
+			exit_code=1
+		fi
+	done
+	exit "$${exit_code}"
 
 ## Testing
 #####################################################################
@@ -33,16 +51,133 @@ build: ## Build all solutions.
 test: lint unit-test integration-test ## Run all tests.
 
 .PHONY: unit-test
-unit-test: ## Run unit tests.
-	@echo "Running unit tests..."
-	$(MAKE) -C aoc2024 unit-test
-	$(MAKE) -C cassidoo unit-test
-	$(MAKE) -C leetcode unit-test
+unit-test: go-unit-test rust-unit-test ts-unit-test ## Run unit tests.
 
 .PHONY: integration-test
 integration-test: ## Run integration tests.
 	@echo "Running integration tests..."
 	$(MAKE) -C aoc2024 integration-tests
+
+.PHONY: go-unit-test
+go-unit-test: ## Run Go unit tests.
+	@echo "Running Go unit tests..."
+	exit_code=0
+	proj_files=$$(
+		git ls-files --deduplicate \
+			'go.mod' '*/go.mod' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	for f in $${proj_files}; do
+		echo "Running unit tests for $${f}"
+		(
+			cd "$$(dirname "$${f}")"
+
+			if ! go mod vendor; then
+				exit_code=1
+				continue
+			fi
+
+			extraargs=""
+			if [ "$(OUTPUT_FORMAT)" == "github" ]; then
+				extraargs="-v"
+			fi
+
+			if ! go test \
+				$${extraargs} \
+				-mod=vendor \
+				-bench=. \
+				-count=$(TESTCOUNT) \
+				-benchtime=$(BENCHTIME) \
+				-run='^#' \
+				./...; then
+				exit_code=1
+			fi
+		)
+	done
+
+.PHONY: rust-unit-test
+rust-unit-test: ## Run unit tests.
+	@echo "Running Rust unit tests..."
+	exit_code=0
+	proj_files=$$(
+		git ls-files --deduplicate \
+			'Cargo.toml' '*/Cargo.toml' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	for f in $${proj_files}; do
+		echo "Running unit tests for $${f}"
+
+		if ! cargo test --manifest-path "$${f}"; then
+			exit_code=1
+		fi
+	done
+
+.PHONY: ts-unit-test
+ts-unit-test: ## Run TypeScript unit tests.
+	@echo "Running TypeScript unit tests..."
+	exit_code=0
+	files=$$(
+		git ls-files --deduplicate \
+			'package.json' '*/package.json' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	for f in $${files}; do
+		echo "Running unit tests for $${f}"
+		if ! (
+			cd "$$(dirname "$${f}")"
+			npm clean-install
+			npm audit signatures
+			npm run test
+		); then
+			exit_code=1
+		fi
+	done
+	exit "$${exit_code}"
+
+## Fix
+#####################################################################
+
+.PHONY: fix
+fix: go-fix golangci-lint-fix ## Runs all automated fixes
+
+.PHONY: go-fix
+go-fix: ## Runs go fix
+	@echo "Running go fix..."
+	exit_code=0
+	proj_files=$$(
+		git ls-files --deduplicate \
+			'go.mod' '*/go.mod' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	for f in $${proj_files}; do
+		echo "Running go fix for $${f}"
+		(
+			cd "$$(dirname "$${f}")"
+			if ! go fix ./...; then
+				exit_code=1
+			fi
+		)
+	done
+
+.PHONY: golangci-lint-fix
+golangci-lint-fix: ## Runs golangci-lint --fix
+	@echo "Running golangci-lint --fix..."
+	exit_code=0
+	proj_files=$$(
+		git ls-files --deduplicate \
+			'go.mod' '*/go.mod' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	for f in $${proj_files}; do
+		echo "Running golangci-lint --fix for $${f}"
+		(
+			cd "$$(dirname "$${f}")"
+			# Get absolute path to .golangci.yml file
+			if ! golangci-lint run -c "$(MAKEFILE_ROOT)/.golangci.yml" --fix ./...; then
+				exit_code=1
+			fi
+		)
+	done
 
 ## Formatting
 #####################################################################
@@ -53,22 +188,43 @@ format: js-format go-format json-format md-format rust-format ts-format yaml-for
 .PHONY: go-format
 go-format: $(AQUA_ROOT_DIR)/.installed ## Format Go files (gofumpt).
 	@echo "Formatting Go files..."
-	files=$$(
+	exit_code=0
+	proj_files=$$(
 		git ls-files --deduplicate \
-			'*.go'
+			'go.mod' '*/go.mod' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
 	)
-	if [ "$${files}" == "" ]; then
-		exit 0
-	fi
-	gofumpt -l -w $${files}
-	goimports -l -w $${files}
-	gci write \
-		--skip-generated \
-		--skip-vendor \
-		-s standard \
-		-s default \
-		-s localmodule \
-		$${files}
+	for f in $${proj_files}; do
+		echo "Formatting Go files for $${f}"
+		(
+			cd "$$(dirname "$${f}")"
+
+			files=$$(
+				git ls-files --deduplicate '*.go'
+			)
+			if [ "$${files}" == "" ]; then
+				continue
+			fi
+
+			if ! gofumpt -l -w $${files}; then
+				exit_code=1
+			fi
+
+			if ! goimports -l -w $${files}; then
+				exit_code=1
+			fi
+
+			if ! gci write \
+					--skip-generated \
+					--skip-vendor \
+					-s standard \
+					-s default \
+					-s localmodule \
+					$${files}; then
+				exit_code=1
+			fi
+		)
+	done
 
 .PHONY: js-format
 js-format: $(REPO_ROOT)/node_modules/.installed ## Format YAML files.
@@ -217,13 +373,7 @@ yaml-format: $(REPO_ROOT)/node_modules/.installed ## Format YAML files.
 #####################################################################
 
 .PHONY: lint
-lint: actionlint checkmake commitlint fixme format-check markdownlint renovate-config-validator textlint yamllint zizmor ## Run all linters.
-	@echo "Running project linters..."
-	$(MAKE) -C aoc2024 lint
-	$(MAKE) -C cassidoo lint
-	# TODO(#54): Move lintiing of euler to it's own Makefile.
-	# $(MAKE) -C euler lint
-	$(MAKE) -C leetcode lint
+lint: actionlint checkmake clippy commitlint eslint fixme format-check golangci-lint markdownlint renovate-config-validator textlint yamllint zizmor ## Run all linters.
 
 .PHONY: actionlint
 actionlint: $(AQUA_ROOT_DIR)/.installed ## Runs the actionlint linter.
@@ -261,6 +411,23 @@ checkmake: $(AQUA_ROOT_DIR)/.installed ## Runs the checkmake linter.
 		checkmake $${files}
 	fi
 
+.PHONY: clippy
+clippy: ## Runs clippy linter.
+	@echo "Running clippy..."
+	exit_code=0
+	files=$$(
+		git ls-files --deduplicate \
+			'Cargo.toml' '*/Cargo.toml' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	for f in $${files}; do
+		echo "Running clippy on $${f}"
+		if ! cargo clippy --manifest-path "$${f}" -- -D warnings; then
+			exit_code=1
+		fi
+	done
+	exit "$${exit_code}"
+
 COMMITLINT_FROM_REF ?=
 COMMITLINT_TO_REF ?=
 
@@ -293,6 +460,28 @@ commitlint: $(REPO_ROOT)/node_modules/.installed ## Run commitlint linter.
 		--to "$${commitlint_to}" \
 		--verbose \
 		--strict
+
+.PHONY: eslint
+eslint: ## Runs eslint linter.
+	@echo "Running eslint..."
+	exit_code=0
+	files=$$(
+		git ls-files --deduplicate \
+			'package.json' '*/package.json' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	for f in $${files}; do
+		echo "Running eslint on $${f}"
+		if ! (
+			cd $$(dirname "$${f}")
+			npm clean-install
+			npm audit signatures
+			npm run lint
+		); then
+			exit_code=1
+		fi
+	done
+	exit "$${exit_code}"
 
 .PHONY: fixme
 fixme: $(AQUA_ROOT_DIR)/.installed ## Check for outstanding FIXMEs.
@@ -331,6 +520,26 @@ format-check: ## Check that files are properly formatted.
 	fi
 	git restore .
 	exit "$${exit_code}"
+
+.PHONY: golangci-lint
+golangci-lint: ## Runs golangci-lint
+	@echo "Running golangci-lint..."
+	exit_code=0
+	proj_files=$$(
+		git ls-files --deduplicate \
+			'go.mod' '*/go.mod' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	for f in $${proj_files}; do
+		echo "Running golangci-lint for $${f}"
+		(
+			cd "$$(dirname "$${f}")"
+			# Get absolute path to .golangci.yml file
+			if ! golangci-lint run -c "$(MAKEFILE_ROOT)/.golangci.yml" ./...; then
+				exit_code=1
+			fi
+		)
+	done
 
 .PHONY: markdownlint
 markdownlint: $(REPO_ROOT)/node_modules/.installed $(AQUA_ROOT_DIR)/.installed ## Runs the markdownlint linter.
@@ -481,10 +690,32 @@ todos: $(AQUA_ROOT_DIR)/.installed ## Print outstanding TODOs.
 .PHONY: clean-node-modules
 clean-node-modules:
 	@echo "Cleaning up node_modules..."
-	$(RM) -r node_modules
+	@echo "Cleaning up Rust build files..."
+	files=$$(
+		git ls-files --deduplicate \
+			'package.json' '*/package.json' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	for f in $${files}; do
+	    echo "Cleaning up node_modules for $${f}..."
+		(cd $$(dirname "$${f}") && npm run clean)
+	done
+
+.PHONY: clean-rust-targets
+clean-rust-targets:
+	@echo "Cleaning up Rust build files..."
+	files=$$(
+		git ls-files --deduplicate \
+			'Cargo.toml' '*/Cargo.toml' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	for f in $${files}; do
+		echo "Cleaning up Rust build files for $${f}..."
+		(cd $$(dirname "$${f}") && cargo clean)
+	done
 
 .PHONY: clean
-clean: clean-node-modules ## Delete temporary files.
+clean: clean-node-modules clean-rust-targets ## Delete temporary files.
 	@echo "Cleaning up temporary files..."
 	$(RM) -r .bin
 	$(RM) -r $(AQUA_ROOT_DIR)
@@ -493,4 +724,3 @@ clean: clean-node-modules ## Delete temporary files.
 	$(RM) *.sarif.json
 	$(MAKE) -C aoc2024 clean
 	$(MAKE) -C cassidoo clean
-	$(MAKE) -C leetcode clean
