@@ -28,7 +28,7 @@ jobs:
   # Tests
   ###############################
 
-  aoc-lint:
+  go-unit-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -36,36 +36,15 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      # FIXME: use a single go.mod in the root of the repo.
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          node-version-file: ".node-version"
-
-      - name: Install Rust toolchain
-        run: |
-          rustup update --no-self-update 1.86.0
-          rustup component add --toolchain 1.86.0 clippy
-          rustup default 1.86.0
+          go-version-file: "go.mod"
 
       - run: |
-          make -C aoc2024 lint
+          make go-unit-tests
 
-  aoc-unit-tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
-          submodules: recursive
-
-      - name: Install Rust toolchain
-        run: |
-          rustup update --no-self-update 1.86.0
-          rustup default 1.86.0
-
-      - run: |
-          make -C aoc2024 unit-tests
-
-  aoc-integration-tests:
+  integration-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -82,16 +61,16 @@ jobs:
           token: "${{ secrets.SOLUTIONS_TOKEN }}"
           persist-credentials: false
 
+      # FIXME: use a single Cargo.toml in the root of the repo?
       - name: Install Rust toolchain
         run: |
           rustup update --no-self-update 1.86.0
           rustup default 1.86.0
 
-      - working-directory: "1337"
-        run: |
-          make -C aoc2024 integration-tests
+      - run: |
+          make integration-tests
 
-  cassidoo-lint:
+  rust-unit-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -99,20 +78,15 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version-file: ".node-version"
-
       - name: Install Rust toolchain
         run: |
           rustup update --no-self-update 1.86.0
-          rustup component add --toolchain 1.86.0 clippy
           rustup default 1.86.0
 
       - run: |
-          make -C cassidoo lint
+          make rust-unit-test
 
-  cassidoo-unit-tests:
+  ts-unit-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -124,10 +98,5 @@ jobs:
         with:
           node-version-file: ".node-version"
 
-      - name: Install Rust toolchain
-        run: |
-          rustup update --no-self-update 1.86.0
-          rustup default 1.86.0
-
       - run: |
-          make -C cassidoo unit-tests
+          make ts-unit-test

@@ -48,6 +48,9 @@ jobs:
   checkmake:
     uses: $/.github/workflows/workflow_call.checkmake.yml
 
+  clippy:
+    uses: $/.github/workflows/workflow_call.clippy.yml
+
   commitlint:
     uses: $/.github/workflows/workflow_call.commitlint.yml
 
