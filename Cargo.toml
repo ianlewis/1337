@@ -1,0 +1,47 @@
+[package]
+name = "l337"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.86.0"
+
+[[bin]]
+name = "cassidoo-2025-01-27"
+path = "cassidoo/2025-01-27/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-02-03"
+path = "cassidoo/2025-02-03/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-02-10"
+path = "cassidoo/2025-02-10/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-02-17"
+path = "cassidoo/2025-02-17/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-02-24"
+path = "cassidoo/2025-02-24/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-03-03"
+path = "cassidoo/2025-03-03/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-06-09"
+path = "cassidoo/2025-06-09/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-06-16"
+path = "cassidoo/2025-06-16/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-07-07"
+path = "cassidoo/2025-07-07/src/main.rs"
+
+[dependencies]
+chrono = "0.4.41"
+
+[dev-dependencies]
+float-cmp = "0.10.0"

@@ -31,7 +31,7 @@ fn div(l: i64, r: i64) -> i64 {
     l / r
 }
 
-fn evaluate_oper(s: &str) -> Result<impl Fn(i64, i64) -> i64, Box<dyn std::error::Error>> {
+fn evaluate_oper(s: &str) -> Result<fn(i64, i64) -> i64, Box<dyn std::error::Error>> {
     if s.len() != 1 {
         return Err("Invalid expression".into());
     }
@@ -39,10 +39,10 @@ fn evaluate_oper(s: &str) -> Result<impl Fn(i64, i64) -> i64, Box<dyn std::error
     let op = s[0..1].chars().next().unwrap();
 
     match op {
-        '+' => Ok(add as fn(i64, i64) -> i64),
-        '-' => Ok(sub as fn(i64, i64) -> i64),
-        '*' => Ok(mul as fn(i64, i64) -> i64),
-        '/' => Ok(div as fn(i64, i64) -> i64),
+        '+' => Ok(add),
+        '-' => Ok(sub),
+        '*' => Ok(mul),
+        '/' => Ok(div),
         _ => Err(format!("Invalid character: {}", op).into()),
     }
 }

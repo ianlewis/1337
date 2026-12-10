@@ -4,9 +4,10 @@
   "compilerOptions": {
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "rootDir": "./",
     "outDir": "./lib"
   },
   "isolatedModules": true, // isolatedModules is required by jest-ts
   "exclude": ["__fixtures__", "__tests__", "coverage", "lib", "node_modules"],
-  "include": ["src"]
+  "include": ["./"]
 }

@@ -29,3 +29,12 @@ __pycache__/
 
 # Output of the go coverage tool, specifically when used with LiteIDE
 *.out
+
+# Rust targets
+target
+
+# TypeScript build
+lib
+
+# TypeScript coverage
+coverage

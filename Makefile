@@ -27,22 +27,16 @@ all: test build ## Build everything.
 build: rust-build ## Build all solutions.
 
 RUST_SRCS = $(wildcard **/*.rs)
+TS_SRCS = $(wildcard **/*.ts)
 
 rust-build: $(RUST_SRCS) ## Build all Rust targets.
 	@echo "Building all Rust targets..."
-	exit_code=0
-	proj_files=$$(
-		git ls-files --deduplicate \
-			'Cargo.toml' '*/Cargo.toml' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
-	)
-	for f in $${proj_files}; do
-		echo "Building Rust target for $${f}"
-		if ! cargo build --manifest-path "$${f}"; then
-			exit_code=1
-		fi
-	done
-	exit "$${exit_code}"
+	cargo build
+
+.PHONY: ts-build
+ts-build: $(REPO_ROOT)/node_modules/.installed $(TS_SRCS) ## Build the project.
+	@echo "Building TypeScript targets..."
+	$(REPO_ROOT)/node_modules/.bin/tsc
 
 ## Testing
 #####################################################################
@@ -98,41 +92,14 @@ go-unit-test: ## Run Go unit tests.
 .PHONY: rust-unit-test
 rust-unit-test: ## Run unit tests.
 	@echo "Running Rust unit tests..."
-	exit_code=0
-	proj_files=$$(
-		git ls-files --deduplicate \
-			'Cargo.toml' '*/Cargo.toml' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
-	)
-	for f in $${proj_files}; do
-		echo "Running unit tests for $${f}"
-
-		if ! cargo test --manifest-path "$${f}"; then
-			exit_code=1
-		fi
-	done
+	cargo test
 
 .PHONY: ts-unit-test
 ts-unit-test: ## Run TypeScript unit tests.
 	@echo "Running TypeScript unit tests..."
-	exit_code=0
-	files=$$(
-		git ls-files --deduplicate \
-			'package.json' '*/package.json' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
-	)
-	for f in $${files}; do
-		echo "Running unit tests for $${f}"
-		if ! (
-			cd "$$(dirname "$${f}")"
-			npm clean-install
-			npm audit signatures
-			npm run test
-		); then
-			exit_code=1
-		fi
-	done
-	exit "$${exit_code}"
+	NODE_OPTIONS=--experimental-vm-modules \
+	NODE_NO_WARNINGS=1 \
+		$(REPO_ROOT)/node_modules/.bin/jest --coverage
 
 ## Fix
 #####################################################################
@@ -690,37 +657,15 @@ todos: $(AQUA_ROOT_DIR)/.installed ## Print outstanding TODOs.
 .PHONY: clean-node-modules
 clean-node-modules:
 	@echo "Cleaning up node_modules..."
-	@echo "Cleaning up Rust build files..."
-	files=$$(
-		git ls-files --deduplicate \
-			'package.json' '*/package.json' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
-	)
-	for f in $${files}; do
-	    echo "Cleaning up node_modules for $${f}..."
-		(cd $$(dirname "$${f}") && npm run clean)
-	done
-
-.PHONY: clean-rust-targets
-clean-rust-targets:
-	@echo "Cleaning up Rust build files..."
-	files=$$(
-		git ls-files --deduplicate \
-			'Cargo.toml' '*/Cargo.toml' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
-	)
-	for f in $${files}; do
-		echo "Cleaning up Rust build files for $${f}..."
-		(cd $$(dirname "$${f}") && cargo clean)
-	done
+	$(RM) -r node_modules
 
 .PHONY: clean
-clean: clean-node-modules clean-rust-targets ## Delete temporary files.
+clean: clean-node-modules ## Delete temporary files.
 	@echo "Cleaning up temporary files..."
 	$(RM) -r .bin
 	$(RM) -r $(AQUA_ROOT_DIR)
 	$(RM) -r .venv
 	$(RM) -r .uv
 	$(RM) *.sarif.json
-	$(MAKE) -C aoc2024 clean
-	$(MAKE) -C cassidoo clean
+	$(RM) target
+	$(RM) lib
