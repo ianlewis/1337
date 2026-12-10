@@ -381,19 +381,7 @@ checkmake: $(AQUA_ROOT_DIR)/.installed ## Runs the checkmake linter.
 .PHONY: clippy
 clippy: ## Runs clippy linter.
 	@echo "Running clippy..."
-	exit_code=0
-	files=$$(
-		git ls-files --deduplicate \
-			'Cargo.toml' '*/Cargo.toml' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
-	)
-	for f in $${files}; do
-		echo "Running clippy on $${f}"
-		if ! cargo clippy --manifest-path "$${f}" -- -D warnings; then
-			exit_code=1
-		fi
-	done
-	exit "$${exit_code}"
+	cargo clippy -- -D warnings
 
 COMMITLINT_FROM_REF ?=
 COMMITLINT_TO_REF ?=
