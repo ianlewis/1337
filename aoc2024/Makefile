@@ -30,8 +30,8 @@ test: integration-test ## Run all tests.
 integration-test: ## Run integration tests.
 	@echo "Running integration tests..."
 	for i in day*; do
-		cargo build --manifest-path "$${i}/Cargo.toml"
-		SOLUTION=$$("$${i}/target/debug/$${i}" < "$(SOLUTIONS_REPO)/2024/$${i}/input.txt")
+		cargo build --manifest-path "$(REPO_ROOT)/Cargo.toml" --bin "aoc2024-$${i}"
+		SOLUTION=$$("$(REPO_ROOT)/target/debug/aoc2024-$${i}" < "$(SOLUTIONS_REPO)/2024/$${i}/input.txt")
 		EXPECTED="$$(cat "$(SOLUTIONS_REPO)/2024/$${i}/solution.txt")"
 		[ "$${SOLUTION}" == "$${EXPECTED}" ] || (echo "$${i} failed!" && exit 1)
 	done

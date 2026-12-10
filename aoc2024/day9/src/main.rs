@@ -70,7 +70,7 @@ fn compact(blocks: &mut [Option<i64>]) {
             j -= 1;
             continue;
         }
-        blocks[i] = Some(blocks[j].unwrap());
+        blocks[i] = blocks[j];
         blocks[j] = None;
     }
 }
