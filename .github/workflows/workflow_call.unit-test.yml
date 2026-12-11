@@ -28,7 +28,8 @@ jobs:
   # Tests
   ###############################
 
-  go-unit-tests:
+  go-unit-test:
+    name: go-unit-test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -41,9 +42,10 @@ jobs:
           go-version-file: "go.mod"
 
       - run: |
-          make go-unit-tests
+          make go-unit-test
 
-  integration-tests:
+  integration-test:
+    name: integration-test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -74,9 +76,10 @@ jobs:
           rustup default "${RUST_VERSION}"
 
       - run: |
-          make integration-tests
+          make integration-test
 
   rust-unit-test:
+    name: rust-unit-test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -101,6 +104,7 @@ jobs:
           make rust-unit-test
 
   ts-unit-test:
+    name: ts-unit-test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
