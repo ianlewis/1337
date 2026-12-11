@@ -37,7 +37,7 @@ result of each instruction produces 161 (2*4 + 5*5 + 11*8 + 8*5).
 Scan the corrupted memory for uncorrupted `mul` instructions. What do you get
 if you add up all of the results of the multiplications?
 
-Program day3 reads the program on `stdin` and prints the sum of all `mul()`
+Program `day3` reads the program on `stdin` and prints the sum of all `mul()`
 operations.
 
 ## --- Part Two ---

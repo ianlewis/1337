@@ -14,7 +14,7 @@ opened by physically typing the door codes (your puzzle input) on the numeric
 keypad on the door.
 
 The numeric keypad has four rows of buttons: 789, 456, 123, and finally an
-empty gap followed by 0A. Visually, they are arranged like this:
+empty gap followed by `0A`. Visually, they are arranged like this:
 
 ```text
 +---+---+---+
@@ -55,7 +55,7 @@ buttons cause it to move its arm one button in that direction, and the A button
 causes the robot to briefly move forward, pressing the button being aimed at by
 the robotic arm.
 
-For example, to make the robot type 029A on the numeric keypad, one sequence of
+For example, to make the robot type `029A` on the numeric keypad, one sequence of
 inputs on the directional keypad you could use is:
 
 - `<` to move the arm from A (its initial position) to 0.
@@ -65,7 +65,7 @@ inputs on the directional keypad you could use is:
 - `vvvA` to move the arm to the A button and push it.
 
 In total, there are three shortest possible sequences of button presses on this
-directional keypad that would cause the robot to type 029A: `<A^A>^^AvvvA`,
+directional keypad that would cause the robot to type `029A`: `<A^A>^^AvvvA`,
 `<A^A^>^AvvvA`, and `<A^A^^>AvvvA`.
 
 Unfortunately, the area containing this directional keypad remote control is

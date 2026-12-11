@@ -23,6 +23,7 @@ rules:
     skipPatterns:
       # Allow numbers in numerical format.
       - "/\\b[0-9]+\\b/g"
+      - "/\\b[0-9]+x[0-9]+\\b/g" # grids
 
       # Names
       - "/\\bLeetCode\\b/g" # LeetCode is a popular coding platform.
@@ -34,11 +35,12 @@ rules:
       - "/\\b[Hh]ashmap\\b/g"
       - "/\\b[Ll]anternfish\\b/g"
       - "/\\b[Oo]nsen\\b/g" # Onsen is a Japanese term for hot springs.
-      - "/\\b[Ss]tarship\\b/g"
+      - "/\\b[Pp]icoseconds?\\b/g" # one trillionth (10^-12) of a second
+      - "/\\b[Ss]tarships?\\b/g"
       - "/\\b[Tt]eleported\\b/g"
-      - "/\\b[Tt]railhead\\b/g"
+      - "/\\b[Tt]railheads?\\b/g"
       - "/\\b[Uu]nvisited\\b/g"
-      - "/\\b[Qq]uadcopter\\b/g"
+      - "/\\b[Qq]uadcopters?\\b/g"
 
       # Computing terms
       - "/\\bLEET\\b/g" # Leet is internet slang.
@@ -55,7 +57,8 @@ rules:
 
       # Advent of Code problems
       - "/\\b[Aa]lchemical\\b/g"
-      - "/\\b[Aa]mphipod\\b/g"
+      - "/\\b[Aa]mphipods?\\b/g"
+      - "/\\b[Aa]ntinodes?\\b/g"
       - "/\\b[Aa]ntinode\\b/g"
       - "/\\b[Bb]oop\\b/g"
       - "/\\b[Cc]hronospatial\\b/g"

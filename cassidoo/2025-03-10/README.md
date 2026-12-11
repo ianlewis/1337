@@ -2,7 +2,7 @@
 
 **Write a function that takes a list of piano keys played in sequence and returns
 the largest interval (in semitones) between any two consecutive keys.** Assume
-the lowest note is A0, and the highest is C8.
+the lowest note is `A0`, and the highest is `C8`.
 
 Examples:
 

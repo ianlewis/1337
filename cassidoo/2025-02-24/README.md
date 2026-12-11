@@ -6,7 +6,7 @@ Cassidoo's Feb 24, 2025 interview question of the week from her
 ---
 
 Given a list of frequencies (in Hz), write a function to determine the closest
-musical note for each frequency [based on the A440 pitch
+musical note for each frequency [based on the `A440` pitch
 standard](https://en.wikipedia.org/wiki/Scientific_pitch_notation?utm_source=cassidoo&utm_medium=email&utm_campaign=we-must-choose-kind-words-that-lift-people-up#Table_of_note_frequencies).
 Extra credit: indicate if the note is flat or sharp!
 
