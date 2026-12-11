@@ -82,7 +82,7 @@ rust-unit-test: ## Run unit tests.
 	cargo test
 
 .PHONY: ts-unit-test
-ts-unit-test: ## Run TypeScript unit tests.
+ts-unit-test: $(REPO_ROOT)/node_modules/.installed ## Run TypeScript unit tests.
 	@echo "Running TypeScript unit tests..."
 	NODE_OPTIONS=--experimental-vm-modules \
 	NODE_NO_WARNINGS=1 \
@@ -622,5 +622,5 @@ clean: clean-node-modules ## Delete temporary files.
 	$(RM) *.sarif.json
 	$(RM) -r vendor
 	$(RM) coverage.out
-	$(RM) target
-	$(RM) lib
+	$(RM) -r target
+	$(RM) -r lib
