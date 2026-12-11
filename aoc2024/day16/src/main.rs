@@ -150,11 +150,11 @@ fn run(r: impl BufRead) -> Result<(usize, usize), Box<dyn error::Error>> {
             continue;
         }
 
-        if let Some(s) = visited.get(&(cur_visit.x, cur_visit.y, cur_visit.dir)) {
-            if *s < cur_visit.score {
-                continue;
-            }
-        }
+        if let Some(s) = visited.get(&(cur_visit.x, cur_visit.y, cur_visit.dir))
+            && *s < cur_visit.score
+        {
+            continue;
+        };
 
         let cur_xy = (cur_visit.x, cur_visit.y);
         path.push(cur_visit.clone());

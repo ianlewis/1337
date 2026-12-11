@@ -43,7 +43,7 @@ fn blink(stones: &mut collections::HashMap<i64, i64>) -> collections::HashMap<i6
         // and the right half of the digits are engraved on the new right stone. (The new numbers
         // don't keep extra leading zeroes: 1000 would become stones 10 and 0.)
         let num_digits = (*stone as f64).log(10.0) as u32 + 1;
-        if num_digits % 2 == 0 {
+        if num_digits.is_multiple_of(2) {
             let exp = 10_i64.pow(num_digits / 2);
             let left = stone / exp; // NOTE: integer drops lower order digits.
             let right = stone - (left * exp);
