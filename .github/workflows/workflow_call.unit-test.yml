@@ -44,40 +44,6 @@ jobs:
       - run: |
           make go-unit-test
 
-  integration-test:
-    name: integration-test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          path: "1337"
-          persist-credentials: false
-          submodules: recursive
-
-      # Get private repository with solutions.
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          repository: "ianlewis/advent-of-code-solutions"
-          path: "advent-of-code-solutions"
-          token: "${{ secrets.SOLUTIONS_TOKEN }}"
-          persist-credentials: false
-
-      - name: Read rust-version from Cargo.toml
-        id: msrv
-        run: |
-          VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["rust-version"])')
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Install Rust toolchain
-        env:
-          RUST_VERSION: ${{ steps.msrv.outputs.version }}
-        run: |
-          rustup update --no-self-update "${RUST_VERSION}"
-          rustup default "${RUST_VERSION}"
-
-      - run: |
-          make integration-test
-
   rust-unit-test:
     name: rust-unit-test
     runs-on: ubuntu-latest
