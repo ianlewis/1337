@@ -52,6 +52,7 @@ jobs:
 
       - name: Read rust-version from Cargo.toml
         id: msrv
+        working-directory: "1337"
         run: |
           VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["rust-version"])')
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -63,5 +64,5 @@ jobs:
           rustup update --no-self-update "${RUST_VERSION}"
           rustup default "${RUST_VERSION}"
 
-      - run: |
-          make integration-test
+      - working-directory: "1337"
+        run: make integration-test
