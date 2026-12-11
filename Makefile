@@ -220,18 +220,7 @@ py-format: $(AQUA_ROOT_DIR)/.installed ## Format Python files.
 .PHONY: rust-format
 rust-format: ## Runs rustfmt.
 	@echo "Formatting Rust files..."
-	exit_code=0
-	files=$$(
-		git ls-files --deduplicate \
-			'*.rs' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
-	)
-	if [ "$${files}" == "" ]; then
-		exit 0
-	fi
-	for f in $${files}; do
-		rustfmt "$${f}"
-	done
+	cargo fmt --all
 
 .PHONY: ts-format
 ts-format: $(REPO_ROOT)/node_modules/.installed ## Format TypeScript files.

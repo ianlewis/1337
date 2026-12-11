@@ -15,8 +15,8 @@
 use std::env;
 use std::process;
 
-use chrono::format::ParseError;
 use chrono::NaiveDate;
+use chrono::format::ParseError;
 
 fn calculate_price(
     closing_date: &str,
