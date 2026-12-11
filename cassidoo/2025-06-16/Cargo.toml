@@ -1,7 +1,0 @@
-[package]
-name = "cassidoo-2025-06-16"
-version = "0.1.0"
-edition = "2024"
-rust-version = "1.86.0"
-
-[dependencies]

@@ -79,16 +79,18 @@ fn calc_first_antinodes(
     let node2y_r = r.1.checked_add_signed(r.1 as isize - l.1 as isize);
 
     let mut antinodes = collections::HashSet::new();
-    if let (Some(x), Some(y)) = (node1x_r, node1y_r) {
-        if y < map.len() && x < map[y].len() {
-            antinodes.insert((x, y));
-        }
-    }
-    if let (Some(x), Some(y)) = (node2x_r, node2y_r) {
-        if y < map.len() && x < map[y].len() {
-            antinodes.insert((x, y));
-        }
-    }
+    if let (Some(x), Some(y)) = (node1x_r, node1y_r)
+        && y < map.len()
+        && x < map[y].len()
+    {
+        antinodes.insert((x, y));
+    };
+    if let (Some(x), Some(y)) = (node2x_r, node2y_r)
+        && y < map.len()
+        && x < map[y].len()
+    {
+        antinodes.insert((x, y));
+    };
 
     antinodes
 }

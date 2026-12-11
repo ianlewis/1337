@@ -12,500 +12,604 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-SHELL := /usr/bin/env bash
+include include.mk
 
-uname_s := $(shell uname -s)
-uname_m := $(shell uname -m)
-arch.x86_64 := amd64
-arch.aarch64 := arm64
-arch = $(arch.$(uname_m))
-kernel.Linux := linux
-kernel = $(kernel.$(uname_s))
+BENCHTIME ?= 1s
+TESTCOUNT ?= 1
 
-OUTPUT_FORMAT ?= $(shell if [ "${GITHUB_ACTIONS}" == "true" ]; then echo "github"; else echo ""; fi)
-REPO_ROOT = $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
-REPO_NAME = $(shell basename "$(REPO_ROOT)")
-
-# renovate: datasource=github-releases depName=aquaproj/aqua versioning=loose
-AQUA_VERSION ?= v2.53.1
-AQUA_REPO ?= github.com/aquaproj/aqua
-AQUA_CHECKSUM.Linux.x86_64 = 831991f27315f6b14308c85b8750d67ad27c45b2e0399d9300b96b9b8b50d573
-AQUA_CHECKSUM ?= $(AQUA_CHECKSUM.$(uname_s).$(uname_m))
-AQUA_URL = https://$(AQUA_REPO)/releases/download/$(AQUA_VERSION)/aqua_$(kernel)_$(arch).tar.gz
-AQUA_ROOT_DIR = $(REPO_ROOT)/.aqua
-
-# The help command prints targets in groups. Help documentation in the Makefile
-# uses comments with double hash marks (##). Documentation is printed by the
-# help target in the order in appears in the Makefile.
-#
-# Make targets can be documented with double hash marks as follows:
-#
-#	target-name: ## target documentation.
-#
-# Groups can be added with the following style:
-#
-#	## Group name
-
-.PHONY: help
-help: ## Print all Makefile targets (this message).
-	@echo "$(REPO_NAME) Makefile"
-	@echo "Usage: make [COMMAND]"
-	@echo ""
-	@set -euo pipefail; \
-		normal=""; \
-		cyan=""; \
-		if [ -t 1 ]; then \
-			normal=$$(tput sgr0); \
-			cyan=$$(tput setaf 6); \
-		fi; \
-		grep --no-filename -E '^([/a-z.A-Z0-9_%-]+:.*?|)##' $(MAKEFILE_LIST) | \
-			awk \
-				--assign=normal="$${normal}" \
-				--assign=cyan="$${cyan}" \
-				'BEGIN {FS = "(:.*?|)## ?"}; { \
-					if (length($$1) > 0) { \
-						printf("  " cyan "%-25s" normal " %s\n", $$1, $$2); \
-					} else { \
-						if (length($$2) > 0) { \
-							printf("%s\n", $$2); \
-						} \
-					} \
-				}'
-
-package-lock.json: package.json
-	@npm install --package-lock-only --no-audit --no-fund
-
-node_modules/.installed: package-lock.json
-	@npm clean-install
-	@npm audit signatures
-	@touch node_modules/.installed
-
-.venv/bin/activate:
-	@python -m venv .venv
-
-.venv/.installed: requirements-dev.txt .venv/bin/activate
-	@./.venv/bin/pip install -r $< --require-hashes
-	@touch $@
-
-.bin/aqua-$(AQUA_VERSION)/aqua:
-	@set -euo pipefail; \
-		mkdir -p .bin/aqua-$(AQUA_VERSION); \
-		tempfile=$$(mktemp --suffix=".aqua-v$(AQUA_VERSION).tar.gz"); \
-		curl -sSLo "$${tempfile}" "$(AQUA_URL)"; \
-		echo "$(AQUA_CHECKSUM)  $${tempfile}" | sha256sum -c; \
-		tar -x -C .bin/aqua-$(AQUA_VERSION) -f "$${tempfile}"
-
-$(AQUA_ROOT_DIR)/.installed: .aqua.yaml .aqua-checksums.json .bin/aqua-$(AQUA_VERSION)/aqua
-	@AQUA_ROOT_DIR="$(AQUA_ROOT_DIR)" ./.bin/aqua-$(AQUA_VERSION)/aqua \
-		--config .aqua.yaml \
-		install
-	@touch $@
-
-## Tests
+## Build
 #####################################################################
 
-unit-tests: ## Run unit tests.
-	@make -C aoc2024 unit-tests
-	@make -C cassidoo unit-tests
-	@make -C leetcode unit-tests
+.PHONY: all
+all: test build ## Build everything.
 
-integration-tests: ## Run integration tests.
-	@make -C aoc2024 integration-tests
+.PHONY: build
+build: go-build rust-build ts-build ## Build all solutions.
 
-## Tools
+GO_SRCS = $(wildcard **/*.go)
+RUST_SRCS = $(wildcard **/*.rs)
+TS_SRCS = $(wildcard **/*.ts)
+
+.PHONY: go-build
+go-build: $(GO_SRCS) ## Build all Go targets.
+	@echo "Building all Go targets..."
+	go build ./...
+
+.PHONY: rust-build
+rust-build: $(RUST_SRCS) ## Build all Rust targets.
+	@echo "Building all Rust targets..."
+	cargo build
+
+.PHONY: ts-build
+ts-build: $(REPO_ROOT)/node_modules/.installed $(TS_SRCS) ## Build the project.
+	@echo "Building TypeScript targets..."
+	$(REPO_ROOT)/node_modules/.bin/tsc
+
+## Testing
 #####################################################################
 
-.PHONY: license-headers
-license-headers: ## Update license headers.
-	@set -euo pipefail; \
-		files=$$( \
-			git ls-files --deduplicate \
-				'*.c' \
-				'*.cpp' \
-				'*.go' \
-				'*.h' \
-				'*.hpp' \
-				'*.ts' \
-				'*.js' \
-				'*.lua' \
-				'*.py' \
-				'*.rb' \
-				'*.rs' \
-				'*.yaml' \
-				'*.yml' \
-				'Makefile' \
-				| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done \
-		); \
-		name=$$(git config user.name); \
-		if [ "$${name}" == "" ]; then \
-			>&2 echo "git user.name is required."; \
-			>&2 echo "Set it up using:"; \
-			>&2 echo "git config user.name \"John Doe\""; \
-		fi; \
-		for filename in $${files}; do \
-			if ! ( head "$${filename}" | grep -iL "Copyright" > /dev/null ); then \
-				./third_party/mbrukman/autogen/autogen.sh -i --no-code --no-tlc -c "$${name}" -l apache "$${filename}"; \
-			fi; \
-		done; \
-		if ! ( head Makefile | grep -iL "Copyright" > /dev/null ); then \
-			third_party/mbrukman/autogen/autogen.sh -i --no-code --no-tlc -c "$${name}" -l apache Makefile; \
-		fi;
+.PHONY: test
+test: lint unit-test integration-test ## Run all tests.
+
+.PHONY: unit-test
+unit-test: go-unit-test rust-unit-test ts-unit-test ## Run unit tests.
+
+.PHONY: integration-test
+integration-test: ## Run integration tests.
+	@echo "Running integration tests..."
+	$(MAKE) -C aoc2024 integration-test
+
+.PHONY: go-unit-test
+go-unit-test: ## Run Go unit tests.
+	@echo "Running Go unit tests..."
+	go mod vendor
+	extraargs=""
+	if [ "$(OUTPUT_FORMAT)" == "github" ]; then
+		extraargs="-v"
+	fi
+	go test \
+		$${extraargs} \
+		-mod=vendor \
+		-race \
+		-coverprofile=coverage.out \
+		-coverpkg=./... \
+		-covermode=atomic \
+		./...
+
+.PHONY: rust-unit-test
+rust-unit-test: ## Run unit tests.
+	@echo "Running Rust unit tests..."
+	cargo test
+
+.PHONY: ts-unit-test
+ts-unit-test: $(REPO_ROOT)/node_modules/.installed ## Run TypeScript unit tests.
+	@echo "Running TypeScript unit tests..."
+	NODE_OPTIONS=--experimental-vm-modules \
+	NODE_NO_WARNINGS=1 \
+		$(REPO_ROOT)/node_modules/.bin/jest --coverage
+
+## Fix
+#####################################################################
+
+.PHONY: fix
+fix: rust-fix go-fix golangci-lint-fix ## Runs all automated fixes
+
+.PHONY: rust-fix
+rust-fix: ## Fix Rust files using cargo fix.
+	@echo "Running clippy fix..."
+	cargo fix --allow-dirty --allow-staged
+
+.PHONY: go-fix
+go-fix: ## Runs go fix
+	@echo "Running go fix..."
+	go fix ./...
+
+.PHONY: golangci-lint-fix
+golangci-lint-fix: $(AQUA_ROOT_DIR)/.installed ## Runs golangci-lint --fix
+	@echo "Running golangci-lint --fix..."
+	golangci-lint run -c .golangci.yml --fix ./...
 
 ## Formatting
 #####################################################################
 
 .PHONY: format
-format: go-format js-format json-format md-format rust-format ts-format yaml-format ## Format all files
+format: js-format go-format json-format md-format rust-format ts-format yaml-format ## Format all files
 
-go-format: $(AQUA_ROOT_DIR)/.installed ## Format Go files.
-	@set -euo pipefail; \
-		exit_code=0; \
-		proj_files=$$( \
-			git ls-files --deduplicate \
-				'go.mod' '*/go.mod' \
-				| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done \
-		); \
-		PATH="$(REPO_ROOT)/.bin/aqua-$(AQUA_VERSION):$(AQUA_ROOT_DIR)/bin:$${PATH}"; \
-		AQUA_ROOT_DIR="$(AQUA_ROOT_DIR)"; \
-		for f in $${proj_files}; do\
-			d=$$(dirname "$${f}"); \
-			echo "Formatting Go files in $${d}"; \
-			if ! ( \
-				cd "$${d}"; \
-				files=$$( \
-					git ls-files --deduplicate \
-						'*.go' \
-						| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done \
-				); \
-				gofumpt -l -w $${files}; \
-				goimports -l -w $${files}; \
-				gci write --skip-generated --skip-vendor -s standard -s default -s localmodule $${files}; \
-			); then \
-				exit_code=1; \
-			fi; \
-		done; \
-		exit "$${exit_code}";
+.PHONY: go-format
+go-format: $(AQUA_ROOT_DIR)/.installed ## Format Go files (gofumpt).
+	@echo "Formatting Go files..."
+	files=$$(
+		git ls-files --deduplicate \
+			'*.go'
+	)
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	gofumpt -l -w $${files}
+	goimports -l -w $${files}
+	gci write \
+		--skip-generated \
+		--skip-vendor \
+		-s standard \
+		-s default \
+		-s localmodule \
+		$${files}
 
-js-format: node_modules/.installed ## Format YAML files.
-	@set -euo pipefail; \
-		files=$$( \
-			git ls-files --deduplicate \
-				'*.js' \
-				'*.cjs' \
-				'*.mjs' \
-				'*.jsx' \
-				'*.mjsx' \
-		); \
-		if [ "$${files}" == "" ]; then \
-			exit 0; \
-		fi; \
-		./node_modules/.bin/prettier \
-			--write \
-			$${files}
+.PHONY: js-format
+js-format: $(REPO_ROOT)/node_modules/.installed ## Format YAML files.
+	@echo "Formatting JavaScript files..."
+	loglevel="log"
+	if [ -n "$(DEBUG_LOGGING)" ]; then
+		loglevel="debug"
+	fi
+	files=$$(
+		git ls-files --deduplicate \
+			'*.js' \
+			'*.cjs' \
+			'*.mjs' \
+			'*.jsx' \
+			'*.mjsx'
+	)
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	$(REPO_ROOT)/node_modules/.bin/prettier \
+		--log-level "$${loglevel}" \
+		--no-error-on-unmatched-pattern \
+		--write \
+		$${files}
 
 .PHONY: json-format
-json-format: node_modules/.installed ## Format JSON files.
-	@set -euo pipefail; \
-		files=$$( \
-			git ls-files --deduplicate \
-				'*.json' \
-				'*.json5' \
-				| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done \
-		); \
-		./node_modules/.bin/prettier \
-			--write \
-			$${files}
+json-format: $(REPO_ROOT)/node_modules/.installed ## Format JSON files.
+	@echo "Formatting JSON files..."
+	loglevel="log"
+	if [ -n "$(DEBUG_LOGGING)" ]; then
+		loglevel="debug"
+	fi
+	files=$$(
+		git ls-files --deduplicate \
+			'*.json' \
+			'*.json5' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	./node_modules/.bin/prettier \
+		--log-level "$${loglevel}" \
+		--no-error-on-unmatched-pattern \
+		--write \
+		$${files}
 
 .PHONY: md-format
-md-format: node_modules/.installed ## Format Markdown files.
-	@#NOTE: tab-width of 4 is recommended for Markdown files.
-	@set -euo pipefail; \
-		files=$$( \
-			git ls-files --deduplicate \
-				'*.md' \
-				| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done \
-		); \
-		./node_modules/.bin/prettier \
-			--write \
-			$${files}
+md-format: $(REPO_ROOT)/node_modules/.installed ## Format Markdown files.
+	@echo "Formatting Markdown files..."
+	loglevel="log"
+	if [ -n "$(DEBUG_LOGGING)" ]; then
+		loglevel="debug"
+	fi
+	files=$$(
+		git ls-files --deduplicate \
+			'*.md' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	# NOTE: prettier uses .editorconfig for tab-width. \
+	./node_modules/.bin/prettier \
+		--log-level "$${loglevel}" \
+		--no-error-on-unmatched-pattern \
+		--write \
+		$${files}
+
+.PHONY: py-format
+py-format: $(AQUA_ROOT_DIR)/.installed ## Format Python files.
+	@echo "Formatting Python files..."
+	files=$$(
+		git ls-files --deduplicate \
+			'*.py' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	ruff check --select I --fix $${files}
+	ruff format $${files}
 
 .PHONY: rust-format
 rust-format: ## Runs rustfmt.
-	@set -euo pipefail; \
-		exit_code=0; \
-		files=$$( \
-			git ls-files --deduplicate \
-				'*.rs' \
-				| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done \
-		); \
-		for f in $${files}; do\
-			rustfmt "$${f}"; \
-		done
+	@echo "Formatting Rust files..."
+	cargo fmt --all
 
 .PHONY: ts-format
-ts-format: node_modules/.installed ## Format YAML files.
-	@set -euo pipefail; \
-		files=$$( \
-			git ls-files --deduplicate \
-				'*.ts' \
-				'*.cts' \
-				'*.mts' \
-				'*.tsx' \
-				'*.mtsx' \
-		);  \
-		if [ "$${files}" == "" ]; then \
-			exit 0; \
-		fi; \
-		./node_modules/.bin/prettier \
-			--write \
-			$${files}
+ts-format: $(REPO_ROOT)/node_modules/.installed ## Format TypeScript files.
+	@echo "Formatting TypeScript files..."
+	loglevel="log"
+	if [ -n "$(DEBUG_LOGGING)" ]; then
+		loglevel="debug"
+	fi
+	files=$$(
+		git ls-files --deduplicate \
+			'*.ts' \
+			'*.cts' \
+			'*.mts' \
+			'*.tsx' \
+			'*.mtsx'
+	);
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	$(REPO_ROOT)/node_modules/.bin/prettier \
+		--log-level "$${loglevel}" \
+		--no-error-on-unmatched-pattern \
+		--write \
+		$${files}
 
 .PHONY: yaml-format
-yaml-format: node_modules/.installed ## Format YAML files.
-	@set -euo pipefail; \
-		files=$$( \
-			git ls-files --deduplicate \
-				'*.yml' \
-				'*.yaml' \
-		); \
-		./node_modules/.bin/prettier \
-			--write \
-			$${files}
+yaml-format: $(REPO_ROOT)/node_modules/.installed ## Format YAML files.
+	@echo "Formatting YAML files..."
+	loglevel="log"
+	if [ -n "$(DEBUG_LOGGING)" ]; then
+		loglevel="debug"
+	fi
+	files=$$(
+		git ls-files --deduplicate \
+			'*.yml' \
+			'*.yaml' \
+	)
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	./node_modules/.bin/prettier \
+		--log-level "$${loglevel}" \
+		--no-error-on-unmatched-pattern \
+		--write \
+		$${files}
 
 ## Linting
 #####################################################################
 
 .PHONY: lint
-lint: actionlint fixme markdownlint renovate-config-validator textlint yamllint zizmor ## Run all linters.
-	@make -C aoc2024 lint
-	@make -C cassidoo lint
-	@# TODO(#54): Move lintiing of euler to it's own Makefile.
-	@# @make -C euler lint
+lint: actionlint checkmake clippy commitlint eslint fixme format-check golangci-lint markdownlint renovate-config-validator textlint yamllint zizmor ## Run all linters.
 
 .PHONY: actionlint
 actionlint: $(AQUA_ROOT_DIR)/.installed ## Runs the actionlint linter.
-	@# NOTE: We need to ignore config files used in tests.
-	@set -euo pipefail;\
-		files=$$( \
-			git ls-files --deduplicate \
-				'.github/workflows/*.yml' \
-				'.github/workflows/*.yaml' \
-				| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done \
-		); \
-		PATH="$(REPO_ROOT)/.bin/aqua-$(AQUA_VERSION):$(AQUA_ROOT_DIR)/bin:$${PATH}"; \
-		AQUA_ROOT_DIR="$(AQUA_ROOT_DIR)"; \
-		if [ "$(OUTPUT_FORMAT)" == "github" ]; then \
-			actionlint -format '{{range $$err := .}}::error file={{$$err.Filepath}},line={{$$err.Line}},col={{$$err.Column}}::{{$$err.Message}}%0A```%0A{{replace $$err.Snippet "\\n" "%0A"}}%0A```\n{{end}}' -ignore 'SC2016:' $${files}; \
-		else \
-			actionlint $${files}; \
+	@echo "Running actionlint..."
+	files=$$(
+		git ls-files --deduplicate \
+			'.github/workflows/*.yml' \
+			'.github/workflows/*.yaml' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	actionlint \
+		-ignore 'SC2016:' \
+		$${files}
+
+.PHONY: checkmake
+checkmake: $(AQUA_ROOT_DIR)/.installed ## Runs the checkmake linter.
+	@echo "Running checkmake..."
+	files=$$(
+		git ls-files --deduplicate \
+			'Makefile' \
+			'GNUmakefile' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done \
+	)
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	if [ "$(OUTPUT_FORMAT)" == "github" ]; then
+		checkmake \
+			--format '::error file={{.FileName}},line={{.LineNumber}}::{{.Rule}}: {{.Violation}}' \
+			$${files}
+	else
+		checkmake $${files}
+	fi
+
+.PHONY: clippy
+clippy: ## Runs clippy linter.
+	@echo "Running clippy..."
+	cargo clippy -- -D warnings
+
+COMMITLINT_FROM_REF ?=
+COMMITLINT_TO_REF ?=
+
+.PHONY: commitlint
+commitlint: $(REPO_ROOT)/node_modules/.installed ## Run commitlint linter.
+	@echo "Running commitlint..."
+	commitlint_from=$(COMMITLINT_FROM_REF)
+	commitlint_to=$(COMMITLINT_TO_REF)
+	if [ "$${commitlint_from}" == "" ]; then
+		# Try to get the default branch without hitting the remote server
+		if git symbolic-ref --short refs/remotes/origin/HEAD >/dev/null 2>&1; then
+			commitlint_from=$$(git symbolic-ref --short refs/remotes/origin/HEAD)
+		elif git show-ref refs/remotes/origin/master >/dev/null 2>&1; then
+			commitlint_from="origin/master"
+		else
+			commitlint_from="origin/main"
 		fi
+	fi
+	if [ "$${commitlint_to}" == "" ]; then
+		# If upstream of HEAD is on the commitlint_from branch, then we will
+		# lint the last commit by default.
+		current_branch=$$(git rev-parse --abbrev-ref @{u})
+		if [ "$${commitlint_from}" == "$${current_branch}" ]; then
+			commitlint_from="HEAD~1"
+		fi
+		commitlint_to="HEAD"
+	fi
+	./node_modules/.bin/commitlint \
+		--from "$${commitlint_from}" \
+		--to "$${commitlint_to}" \
+		--verbose \
+		--strict
+
+.PHONY: eslint
+eslint: $(REPO_ROOT)/node_modules/.installed ## Runs eslint.
+	@echo "Running eslint..."
+	extraargs=""
+	if [ -n "$(DEBUG_LOGGING)" ]; then
+		extraargs="--debug"
+	fi
+	files=$$(
+		git ls-files --deduplicate \
+			'*.js' \
+			'*.cjs' \
+			'*.mjs' \
+			'*.jsx' \
+			'*.mjsx' \
+			'*.ts' \
+			'*.cts' \
+			'*.mts' \
+			'*.tsx' \
+			'*.mtsx' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	if [ "$(OUTPUT_FORMAT)" == "github" ]; then
+		exit_code=0
+		while IFS="" read -r p && [ -n "$${p}" ]; do
+			file=$$(echo "$${p}" | jq -c '.filePath // empty' | tr -d '"')
+			while IFS="" read -r m && [ -n "$${m}" ]; do
+				severity=$$(echo "$${m}" | jq -c '.severity // empty' | tr -d '"')
+				line=$$(echo "$${m}" | jq -c '.line // empty' | tr -d '"')
+				endline=$$(echo "$${m}" | jq -c '.endLine // empty' | tr -d '"')
+				col=$$(echo "$${m}" | jq -c '.column // empty' | tr -d '"')
+				endcol=$$(echo "$${m}" | jq -c '.endColumn // empty' | tr -d '"')
+				message=$$(echo "$${m}" | jq -c '.message // empty' | tr -d '"')
+				exit_code=1
+				case $${severity} in
+				"1")
+					echo "::warning file=$${file},line=$${line},endLine=$${endline},col=$${col},endColumn=$${endcol}::$${message}"
+					;;
+				"2")
+					echo "::error file=$${file},line=$${line},endLine=$${endline},col=$${col},endColumn=$${endcol}::$${message}"
+					;;
+				esac
+			done <<<$$(echo "$${p}" | jq -c '.messages[]')
+		done <<<$$($(REPO_ROOT)/node_modules/.bin/eslint \
+			--max-warnings 0 \
+			--format json \
+			$${extraargs} \
+			$${files} | jq -c '.[]')
+		exit "$${exit_code}"
+	else
+		$(REPO_ROOT)/node_modules/.bin/eslint \
+			--max-warnings 0 \
+			$${extraargs} \
+			$${files}
+	fi
 
 .PHONY: fixme
 fixme: $(AQUA_ROOT_DIR)/.installed ## Check for outstanding FIXMEs.
-	@set -euo pipefail;\
-		PATH="$(REPO_ROOT)/.bin/aqua-$(AQUA_VERSION):$(AQUA_ROOT_DIR)/bin:$${PATH}"; \
-		AQUA_ROOT_DIR="$(AQUA_ROOT_DIR)"; \
-		output="default"; \
-		if [ "$(OUTPUT_FORMAT)" == "github" ]; then \
-			output="github"; \
-		fi; \
-		# NOTE: todos does not use `git ls-files` because many files might be \
-		# 		unsupported and generate an error if passed directly on the \
-		# 		command line. \
-		todos \
-			--output "$${output}" \
-			--todo-types="FIXME,Fixme,fixme,BUG,Bug,bug,XXX,COMBAK"
+	@echo "Checking for outstanding FIXMEs..."
+	output="default"
+	if [ "$(OUTPUT_FORMAT)" == "github" ]; then
+		output="github"
+	fi
+	# NOTE: todos does not use `git ls-files` because many files might be
+	# 		unsupported and generate an error if passed directly on the
+	# 		command line.
+	todos \
+		--output "$${output}" \
+		--todo-types="FIXME,Fixme,fixme,BUG,Bug,bug,XXX,COMBAK"
+
+.PHONY: format-check
+format-check: ## Check that files are properly formatted.
+	@echo "Checking that files are properly formatted..."
+	if [ -n "$$(git diff)" ]; then
+		>&2 echo "The working directory is dirty. Please commit, stage, or stash changes and try again."
+		exit 1
+	fi
+	$(MAKE) format
+	$(MAKE) license-headers
+	exit_code=0
+	if [ -n "$$(git diff)" ]; then
+		>&2 echo "Some files need to be formatted. Please run '$(MAKE) format' and try again."
+		if [ "$(OUTPUT_FORMAT)" == "github" ]; then
+			echo "::group::git diff"
+		fi
+		git --no-pager diff
+		if [ "$(OUTPUT_FORMAT)" == "github" ]; then
+			echo "::endgroup::"
+		fi
+		exit_code=1
+	fi
+	git restore .
+	exit "$${exit_code}"
+
 
 .PHONY: golangci-lint
-golangci-lint: $(AQUA_ROOT_DIR)/.installed ## Runs golangci-lint linter.
-	@set -euo pipefail; \
-		exit_code=0; \
-		files=$$( \
-			git ls-files --deduplicate \
-				'go.mod' '*/go.mod' \
-				| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done \
-		); \
-		PATH="$(REPO_ROOT)/.bin/aqua-$(AQUA_VERSION):$(AQUA_ROOT_DIR)/bin:$${PATH}"; \
-		AQUA_ROOT_DIR="$(AQUA_ROOT_DIR)"; \
-		for f in $${files}; do\
-			d=$$(dirname "$${f}"); \
-			echo "Running golangci-lint on $${d}"; \
-			if ! ( \
-				cd "$${d}" || exit 1; \
-				$(REPO_ROOT)/.aqua/bin/golangci-lint run -c $(REPO_ROOT)/.golangci.yml ./...; \
-			); then \
-				exit_code=1; \
-			fi; \
-		done; \
-		exit "$${exit_code}";
+golangci-lint: $(AQUA_ROOT_DIR)/.installed ## Runs the golangci-lint linter.
+	@echo "Running golangci-lint..."
+	golangci-lint run -c .golangci.yml ./...
 
 .PHONY: markdownlint
-markdownlint: node_modules/.installed $(AQUA_ROOT_DIR)/.installed ## Runs the markdownlint linter.
-	@# NOTE: Issue and PR templates are handled specially so we can disable
-	@# MD041/first-line-heading/first-line-h1 without adding an ugly html comment
-	@# at the top of the file.
-	@set -euo pipefail;\
-		files=$$( \
-			git ls-files --deduplicate \
-				'*.md' \
-				':!:.github/pull_request_template.md' \
-				':!:.github/ISSUE_TEMPLATE/*.md' \
-				| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done \
-		); \
-		PATH="$(REPO_ROOT)/.bin/aqua-$(AQUA_VERSION):$(AQUA_ROOT_DIR)/bin:$${PATH}"; \
-		AQUA_ROOT_DIR="$(AQUA_ROOT_DIR)"; \
-		if [ "$(OUTPUT_FORMAT)" == "github" ]; then \
-			exit_code=0; \
-			while IFS="" read -r p && [ -n "$$p" ]; do \
-				file=$$(echo "$$p" | jq -c -r '.fileName // empty'); \
-				line=$$(echo "$$p" | jq -c -r '.lineNumber // empty'); \
-				endline=$${line}; \
-				message=$$(echo "$$p" | jq -c -r '.ruleNames[0] + "/" + .ruleNames[1] + " " + .ruleDescription + " [Detail: \"" + .errorDetail + "\", Context: \"" + .errorContext + "\"]"'); \
-				exit_code=1; \
-				echo "::error file=$${file},line=$${line},endLine=$${endline}::$${message}"; \
-			done <<< "$$(./node_modules/.bin/markdownlint --config .markdownlint.yaml --dot --json $${files} 2>&1 | jq -c '.[]')"; \
-			if [ "$${exit_code}" != "0" ]; then \
-				exit "$${exit_code}"; \
-			fi; \
-		else \
-			./node_modules/.bin/markdownlint \
-				--config .markdownlint.yaml \
-				--dot \
-				$${files}; \
-		fi; \
-		files=$$( \
-			git ls-files --deduplicate \
-				'.github/pull_request_template.md' \
-				'.github/ISSUE_TEMPLATE/*.md' \
-				| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done \
-		); \
-		if [ "$(OUTPUT_FORMAT)" == "github" ]; then \
-			exit_code=0; \
-			while IFS="" read -r p && [ -n "$$p" ]; do \
-				file=$$(echo "$$p" | jq -c -r '.fileName // empty'); \
-				line=$$(echo "$$p" | jq -c -r '.lineNumber // empty'); \
-				endline=$${line}; \
-				message=$$(echo "$$p" | jq -c -r '.ruleNames[0] + "/" + .ruleNames[1] + " " + .ruleDescription + " [Detail: \"" + .errorDetail + "\", Context: \"" + .errorContext + "\"]"'); \
-				exit_code=1; \
-				echo "::error file=$${file},line=$${line},endLine=$${endline}::$${message}"; \
-			done <<< "$$(./node_modules/.bin/markdownlint --config .github/template.markdownlint.yaml --dot --json $${files} 2>&1 | jq -c '.[]')"; \
-			if [ "$${exit_code}" != "0" ]; then \
-				exit "$${exit_code}"; \
-			fi; \
-		else \
-			./node_modules/.bin/markdownlint \
-				--config .github/template.markdownlint.yaml \
-				--dot \
-				$${files}; \
-		fi
+markdownlint: $(REPO_ROOT)/node_modules/.installed $(AQUA_ROOT_DIR)/.installed ## Runs the markdownlint linter.
+	@echo "Running markdownlint..."
+	# NOTE: Issue and PR templates are handled specially so we can disable
+	# MD041/first-line-heading/first-line-h1 without adding an ugly html comment
+	# at the top of the file.
+	files=$$( \
+		git ls-files --deduplicate \
+			'*.md' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	./node_modules/.bin/markdownlint-cli2 $${files}
 
 .PHONY: renovate-config-validator
-renovate-config-validator: node_modules/.installed ## Validate Renovate configuration.
-	@./node_modules/.bin/renovate-config-validator --strict
+renovate-config-validator: $(REPO_ROOT)/node_modules/.installed ## Validate Renovate configuration.
+	@echo "Validating Renovate configuration..."
+	./node_modules/.bin/renovate-config-validator \
+		--strict
 
 .PHONY: textlint
-textlint: node_modules/.installed $(AQUA_ROOT_DIR)/.installed ## Runs the textlint linter.
-	@set -euo pipefail; \
-		files=$$( \
-			git ls-files --deduplicate \
-				'*.md' \
-				'*.txt' \
-				':!:requirements*.txt' \
-				':!:*.in.txt' \
-				| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done \
-		); \
-		if [ "$${files}" == "" ]; then \
-			exit 0; \
-		fi; \
-		PATH="$(REPO_ROOT)/.bin/aqua-$(AQUA_VERSION):$(AQUA_ROOT_DIR)/bin:$${PATH}"; \
-		AQUA_ROOT_DIR="$(AQUA_ROOT_DIR)"; \
-		if [ "$(OUTPUT_FORMAT)" == "github" ]; then \
-			exit_code=0; \
-			while IFS="" read -r p && [ -n "$$p" ]; do \
-				filePath=$$(echo "$$p" | jq -c -r '.filePath // empty'); \
-				file=$$(realpath --relative-to="." "$${filePath}"); \
-				while IFS="" read -r m && [ -n "$$m" ]; do \
-					line=$$(echo "$$m" | jq -c -r '.loc.start.line'); \
-					endline=$$(echo "$$m" | jq -c -r '.loc.end.line'); \
-					message=$$(echo "$$m" | jq -c -r '.message'); \
-					exit_code=1; \
-					echo "::error file=$${file},line=$${line},endLine=$${endline}::$${message}"; \
-				done <<<"$$(echo "$$p" | jq -c -r '.messages[] // empty')"; \
-			done <<< "$$(./node_modules/.bin/textlint -c .textlintrc.yaml --format json $${files} 2>&1 | jq -c '.[]')"; \
-			exit "$${exit_code}"; \
-		else \
-			./node_modules/.bin/textlint \
-				--config .textlintrc.yaml \
-				$${files}; \
-		fi
+textlint: $(REPO_ROOT)/node_modules/.installed $(AQUA_ROOT_DIR)/.installed ## Runs the textlint linter.
+	@echo "Running textlint..."
+	files=$$(
+		git ls-files --deduplicate \
+			'*.md' \
+			'*.txt' \
+			':!:requirements*.txt' \
+			':!:*.in.txt' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	./node_modules/.bin/textlint $${files}
 
 .PHONY: yamllint
-yamllint: .venv/.installed ## Runs the yamllint linter.
-	@set -euo pipefail;\
-		files=$$( \
-			git ls-files --deduplicate \
-				'*.yml' \
-				'*.yaml' \
-				| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done \
-		); \
-		format="standard"; \
-		if [ "$(OUTPUT_FORMAT)" == "github" ]; then \
-			format="github"; \
-		fi; \
-		.venv/bin/yamllint \
-			--strict \
-			--config-file .yamllint.yaml \
-			--format "$${format}" \
-			$${files}
+yamllint: $(REPO_ROOT)/.venv/.installed ## Runs the yamllint linter.
+	@echo "Running yamllint..."
+	files=$$(
+		git ls-files --deduplicate \
+			'*.yml' \
+			'*.yaml' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	format="standard"
+	if [ "$(OUTPUT_FORMAT)" == "github" ]; then
+		format="github"
+	fi
+	./.venv/bin/yamllint \
+		--strict \
+		--format "$${format}" \
+		$${files}
 
 .PHONY: zizmor
-zizmor: .venv/.installed ## Runs the zizmor linter.
-	@# NOTE: On GitHub actions this outputs SARIF format to zizmor.sarif.json
-	@#       in addition to outputting errors to the terminal.
-	@set -euo pipefail;\
-		files=$$( \
-			git ls-files --deduplicate \
-				'.github/workflows/*.yml' \
-				'.github/workflows/*.yaml' \
-				| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done \
-		); \
-		if [ "$(OUTPUT_FORMAT)" == "github" ]; then \
-			.venv/bin/zizmor \
-				--quiet \
-				--pedantic \
-				--format sarif \
-				$${files} > zizmor.sarif.json || true; \
-		fi; \
-		.venv/bin/zizmor \
+zizmor: $(REPO_ROOT)/.venv/.installed ## Runs the zizmor linter.
+	@echo "Running zizmor..."
+	# NOTE: On GitHub actions this outputs SARIF format to zizmor.sarif.json
+	#       in addition to outputting errors to the terminal.
+	files=$$(
+		git ls-files --deduplicate \
+			'.github/workflows/*.yml' \
+			'.github/workflows/*.yaml' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	format="plain"
+	if [ "$(OUTPUT_FORMAT)" == "github" ]; then
+		./.venv/bin/zizmor \
 			--quiet \
 			--pedantic \
-			--format plain $${files}
+			--format sarif \
+			$${files} > zizmor.sarif.json
+		format="github"
+	fi
+	./.venv/bin/zizmor \
+		--quiet \
+		--pedantic \
+		--format "$${format}" \
+		$${files}
 
 ## Maintenance
 #####################################################################
 
+.PHONY: update-lockfiles
+update-lockfiles: $(REPO_ROOT)/.aqua-checksums.json $(REPO_ROOT)/package-lock.json $(REPO_ROOT)/uv.lock ## Update lockfiles.
+
+.PHONY: license-headers
+license-headers: ## Update license headers.
+	@echo "Updating license headers..."
+	files=$$(
+		git ls-files --deduplicate \
+			'*.c' \
+			'*.cpp' \
+			'*.go' \
+			'*.h' \
+			'*.hpp' \
+			'*.js' \
+			'*.lua' \
+			'*.py' \
+			'*.rb' \
+			'*.rs' \
+			'*.yaml' \
+			'*.yml' \
+			'Makefile' \
+			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+	)
+	name=$$(git config user.name || true)
+	if [ "$${name}" == "" ]; then
+		>&2 echo "git user.name is required."
+		>&2 echo "Set it up using:"
+		>&2 echo "git config user.name \"John Doe\""
+		exit 1
+	fi
+	for filename in $${files}; do
+		if ! ( head "$${filename}" | $(GREP) -iL "Copyright" > /dev/null ); then
+			./third_party/mbrukman/autogen/autogen.sh \
+				--in-place \
+				--no-code \
+				--no-tlc \
+				--copyright "$${name}" \
+				--license apache \
+				"$${filename}"
+		fi
+	done
+
 .PHONY: todos
-todos: $(AQUA_ROOT_DIR)/.installed ## Check for outstanding TODOs.
-	@set -euo pipefail;\
-		PATH="$(REPO_ROOT)/.bin/aqua-$(AQUA_VERSION):$(AQUA_ROOT_DIR)/bin:$${PATH}"; \
-		AQUA_ROOT_DIR="$(AQUA_ROOT_DIR)"; \
-		output="default"; \
-		if [ "$(OUTPUT_FORMAT)" == "github" ]; then \
-			output="github"; \
-		fi; \
-		# NOTE: todos does not use `git ls-files` because many files might be \
-		# 		unsupported and generate an error if passed directly on the \
-		# 		command line. \
-		todos \
-			--output "$${output}" \
-			--todo-types="TODO,Todo,todo,FIXME,Fixme,fixme,BUG,Bug,bug,XXX,COMBAK"
+todos: $(AQUA_ROOT_DIR)/.installed ## Print outstanding TODOs.
+	@echo "Checking for outstanding TODOs..."
+	output="default"
+	if [ "$(OUTPUT_FORMAT)" == "github" ]; then
+		output="github"
+	fi
+	# NOTE: todos does not use `git ls-files` because many files might be
+	# 		unsupported and generate an error if passed directly on the command
+	# 		line.
+	todos \
+		--output "$${output}" \
+		--todo-types="TODO,Todo,todo,FIXME,Fixme,fixme,BUG,Bug,bug,XXX,COMBAK"
+
+.PHONY: clean-node-modules
+clean-node-modules:
+	@echo "Cleaning up node_modules..."
+	$(RM) -r node_modules
 
 .PHONY: clean
-clean: ## Delete temporary files.
-	@rm -rf \
-		.bin \
-		$(AQUA_ROOT_DIR) \
-		.venv \
-		node_modules \
-		*.sarif.json
-	@# TODO(#63): run clean each subdirectory
+clean: clean-node-modules ## Delete temporary files.
+	@echo "Cleaning up temporary files..."
+	$(RM) -r .bin
+	$(RM) -r $(AQUA_ROOT_DIR)
+	$(RM) -r .venv
+	$(RM) -r .uv
+	$(RM) *.sarif.json
+	$(RM) -r vendor
+	$(RM) coverage.out
+	$(RM) -r target
+	$(RM) -r lib

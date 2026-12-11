@@ -2,13 +2,20 @@
 .git/
 
 # Dependency directories (remove the comment below to include it)
+vendor/
 node_modules/
 .bin/
 .venv/
-.aqua
+.aqua/
+.uv/
 
 # SARIF files
 *.sarif.json
+
+# Python cache files
+__pycache__/
+*.egg-info/
+*.pyc
 
 # Binaries for programs and plugins
 *.exe
@@ -22,3 +29,12 @@ node_modules/
 
 # Output of the go coverage tool, specifically when used with LiteIDE
 *.out
+
+# Rust targets
+target
+
+# TypeScript build
+lib
+
+# TypeScript coverage
+coverage

@@ -50,13 +50,13 @@ func main() {
 	var greatestNumbers []string
 	greatestProduct := 0
 
-	for j := 0; j < len(grid); j++ {
+	for j := range grid {
 		for i := 0; i < len(grid[j]); i++ {
 			// Check right
 			numbers := make([]string, length)
 			if i < len(grid[j])-length+1 {
 				product := 1
-				for a := 0; a < length; a++ {
+				for a := range length {
 					product *= grid[j][i+a]
 					numbers[a] = strconv.Itoa(grid[j][i+a])
 				}
@@ -70,7 +70,7 @@ func main() {
 			numbers = make([]string, length)
 			if j < len(grid)-length+1 {
 				product := 1
-				for a := 0; a < length; a++ {
+				for a := range length {
 					product *= grid[j+a][i]
 					numbers[a] = strconv.Itoa(grid[j+a][i])
 				}
@@ -84,7 +84,7 @@ func main() {
 			numbers = make([]string, length)
 			if i < len(grid[j])-length+1 && j < len(grid)-length+1 {
 				product := 1
-				for a := 0; a < length; a++ {
+				for a := range length {
 					product *= grid[j+a][i+a]
 					numbers[a] = strconv.Itoa(grid[j+a][i+a])
 				}

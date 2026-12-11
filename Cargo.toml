@@ -1,0 +1,215 @@
+[package]
+name = "l337"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.1"
+
+[[bin]]
+name = "aoc2024-day1"
+path = "aoc2024/day1/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day2"
+path = "aoc2024/day2/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day3"
+path = "aoc2024/day3/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day4"
+path = "aoc2024/day4/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day5"
+path = "aoc2024/day5/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day6"
+path = "aoc2024/day6/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day7"
+path = "aoc2024/day7/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day8"
+path = "aoc2024/day8/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day9"
+path = "aoc2024/day9/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day10"
+path = "aoc2024/day10/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day11"
+path = "aoc2024/day11/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day12"
+path = "aoc2024/day12/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day13"
+path = "aoc2024/day13/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day14"
+path = "aoc2024/day14/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day15"
+path = "aoc2024/day15/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day16"
+path = "aoc2024/day16/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day17"
+path = "aoc2024/day17/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day18"
+path = "aoc2024/day18/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day19"
+path = "aoc2024/day19/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day20"
+path = "aoc2024/day20/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day21"
+path = "aoc2024/day21/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day22"
+path = "aoc2024/day22/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "aoc2024-day23"
+path = "aoc2024/day23/src/main.rs"
+test = true
+bench = false
+
+[[bin]]
+name = "cassidoo-2025-01-27"
+path = "cassidoo/2025-01-27/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-02-03"
+path = "cassidoo/2025-02-03/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-02-10"
+path = "cassidoo/2025-02-10/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-02-17"
+path = "cassidoo/2025-02-17/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-02-24"
+path = "cassidoo/2025-02-24/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-03-03"
+path = "cassidoo/2025-03-03/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-06-09"
+path = "cassidoo/2025-06-09/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-06-16"
+path = "cassidoo/2025-06-16/src/main.rs"
+
+[[bin]]
+name = "cassidoo-2025-07-07"
+path = "cassidoo/2025-07-07/src/main.rs"
+
+[[bin]]
+name = "rust_book-chapter01-hello_cargo"
+path = "rust_book/chapter01/hello_cargo/src/main.rs"
+
+[[bin]]
+name = "rust_book-chapter01-hello_world"
+path = "rust_book/chapter01/hello_world/main.rs"
+
+[[bin]]
+name = "rust_book-chapter02-guessing_game"
+path = "rust_book/chapter02/guessing_game/src/main.rs"
+
+[[bin]]
+name = "rust_book-chapter03-branches"
+path = "rust_book/chapter03/branches/src/main.rs"
+
+[[bin]]
+name = "rust_book-chapter03-data_types"
+path = "rust_book/chapter03/data_types/src/main.rs"
+
+[[bin]]
+name = "rust_book-chapter03-functions"
+path = "rust_book/chapter03/functions/src/main.rs"
+
+[[bin]]
+name = "rust_book-chapter03-variables"
+path = "rust_book/chapter03/variables/src/main.rs"
+
+[dependencies]
+chrono = "0.4.41"
+rand = "0.8.5"
+
+[dev-dependencies]
+bytes = "1.9.0"
+float-cmp = "0.10.0"

@@ -112,11 +112,11 @@ impl Map {
             // - Otherwise, take a step forward.
 
             // First check if we have entered a loop.
-            if let Some(p) = self.visited_pos.get(&(new_guard_x, new_guard_y)) {
-                if p.contains(&self.map[self.guard_y][self.guard_x]) {
-                    return Err("loop".to_string());
-                };
-            }
+            if let Some(p) = self.visited_pos.get(&(new_guard_x, new_guard_y))
+                && p.contains(&self.map[self.guard_y][self.guard_x])
+            {
+                return Err("loop".to_string());
+            };
 
             self.map[new_guard_y][new_guard_x] = self.map[self.guard_y][self.guard_x];
             self.map[self.guard_y][self.guard_x] = '.'; // Mark the postions we have been to.

@@ -1,4 +1,4 @@
-# advent2024
+# Advent of Code 2024
 
 [![tests](https://github.com/ianlewis/advent2024/actions/workflows/pre-submit.units.yml/badge.svg)](https://github.com/ianlewis/advent2024/actions/workflows/pre-submit.units.yml)
 

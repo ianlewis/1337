@@ -1,4 +1,4 @@
-// Copyright 2025 Ian Lewi
+// Copyright 2025 Ian Lewis
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
@@ -112,49 +112,49 @@ fn run(r: impl BufRead) -> Result<(usize, usize), Box<dyn error::Error>> {
         let (mut path, action) = actions.pop_back().unwrap();
 
         let last_visit = path.last().unwrap();
-        let cur_visit;
-        let next_actions;
-        match action {
+        let (cur_visit, next_actions) = match action {
             Action::Forward => {
                 let (dx, dy) = last_visit.dir.value();
-                cur_visit = Visit {
-                    x: ((last_visit.x as isize) + dx) as usize,
-                    y: ((last_visit.y as isize) + dy) as usize,
-                    dir: last_visit.dir,
-                    score: last_visit.score + 1,
-                };
-                next_actions = vec![Action::Forward, Action::Left, Action::Right];
+                (
+                    Visit {
+                        x: ((last_visit.x as isize) + dx) as usize,
+                        y: ((last_visit.y as isize) + dy) as usize,
+                        dir: last_visit.dir,
+                        score: last_visit.score + 1,
+                    },
+                    vec![Action::Forward, Action::Left, Action::Right],
+                )
             }
-            Action::Left => {
-                cur_visit = Visit {
+            Action::Left => (
+                Visit {
                     x: last_visit.x,
                     y: last_visit.y,
                     dir: last_visit.dir.counter_clockwise(),
                     score: last_visit.score + 1000,
-                };
-                next_actions = vec![Action::Forward];
-            }
-            Action::Right => {
-                cur_visit = Visit {
+                },
+                vec![Action::Forward],
+            ),
+            Action::Right => (
+                Visit {
                     x: last_visit.x,
                     y: last_visit.y,
                     dir: last_visit.dir.clockwise(),
                     score: last_visit.score + 1000,
-                };
-                next_actions = vec![Action::Forward];
-            }
-        }
+                },
+                vec![Action::Forward],
+            ),
+        };
 
         if map[cur_visit.y][cur_visit.x] == '#' {
             // We are in a wall. Oops!
             continue;
         }
 
-        if let Some(s) = visited.get(&(cur_visit.x, cur_visit.y, cur_visit.dir)) {
-            if *s < cur_visit.score {
-                continue;
-            }
-        }
+        if let Some(s) = visited.get(&(cur_visit.x, cur_visit.y, cur_visit.dir))
+            && *s < cur_visit.score
+        {
+            continue;
+        };
 
         let cur_xy = (cur_visit.x, cur_visit.y);
         path.push(cur_visit.clone());

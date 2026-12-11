@@ -1,14 +1,30 @@
 {
-  "engines": {
-    "node": ">=22.0.0 <23"
+  "bin": {
+    "cassidoo-2025-03-10": "./lib/cassidoo/2025-03-10/index.js"
   },
   "devDependencies": {
+    "@commitlint/cli": "21.2.3",
+    "@commitlint/config-conventional": "21.2.3",
     "dictionary-en": "4.0.0",
-    "markdownlint-cli": "0.45.0",
-    "prettier": "3.6.2",
-    "renovate": "^41.131.6",
-    "textlint": "14.8.4",
-    "textlint-filter-rule-comments": "1.2.2",
-    "textlint-rule-spelling": "0.3.0"
+    "markdownlint-cli2": "0.23.3",
+    "prettier": "3.9.9",
+    "renovate": "44.117.0",
+    "textlint": "15.8.0",
+    "textlint-filter-rule-comments": "1.3.0",
+    "textlint-rule-spelling": "0.3.0",
+    "encoding": "0.1.13",
+    "picomatch": "4.0.7",
+    "@stylistic/eslint-plugin": "5.10.0",
+    "@types/jest": "29.5.14",
+    "@typescript-eslint/eslint-plugin": "8.34.0",
+    "@typescript-eslint/parser": "8.34.0",
+    "eslint": "9.28.0",
+    "eslint-import-resolver-typescript": "4.4.3",
+    "eslint-plugin-github": "6.0.0",
+    "eslint-plugin-prettier": "5.4.1",
+    "jest": "30.0.0",
+    "ts-jest": "29.4.0",
+    "ts-jest-resolver": "2.0.1",
+    "typescript": "5.8.3"
   }
 }

@@ -13,7 +13,7 @@ of well-documented and efficient code snippets that can be used as references.
 - [Project Euler Solutions](./euler)
 - [LeetCode Solutions](./leetcode)
 
-## Makefile
+## `Makefile`
 
 The `Makefile` is used for managing files and maintaining code quality. It
 includes a default `help` target that prints all make targets and their
@@ -54,49 +54,6 @@ Maintenance
   clean                     Delete temporary files.
 ```
 
-## Formatting and linting
-
-Some `Makefile` targets for basic formatters and linters are included along
-with GitHub Actions pre-submits. Versioning of these tools is done via the
-`requirements.txt` and `packages.json`. This is so that the versions can be
-maintained and updated via `dependabot`-like tooling.
-
-Required runtimes:
-
-- [`node`]: Node.js is required to run some linters and formatters.
-- [`python`]: Node.js is required to run some linters and formatters.
-
-The following tools need to be installed:
-
-- [`actionlint`]: For linting GitHub Actions workflows.
-- [`shellcheck`]: For linting shell code in GitHub Actions workflows.
-
-The following tools are installed locally:
-
-- [`yamllint`]: For YAML (e.g. GitHub Actions workflows). (installed in Python
-  virtualenv `.venv`).
-- [`prettier`]: For formatting markdown and YAML (installed in local
-  `node_modules`).
-- [`markdownlint`]: For linting markdown (installed in local `node_modules`).
-
-`Makefile` targets and linter/formatter configuration are designed to respect
-`.gitignore` and not cross `git` submodules boundaries. However, you will need
-to add files using `git add` for new files before they are picked up.
-
-`Makefile` targets for linters will also produce human-readable output by
-default, but will produce errors as [GitHub Actions workflow
-commands](https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/workflow-commands-for-github-actions)
-so they can be easily interpreted when run in Pull-Request [status
-checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/about-status-checks).
-
 ## Contributing
 
 See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for contributor documentation.
-
-[`actionlint`]: https://github.com/rhysd/actionlint
-[`markdownlint`]: https://github.com/DavidAnson/markdownlint
-[`yamllint`]: https://www.yamllint.com/
-[`prettier`]: https://prettier.io/
-[`shellcheck`]: https://www.shellcheck.net/
-[`node`]: https://nodejs.org/
-[`python`]: https://www.python.org/
