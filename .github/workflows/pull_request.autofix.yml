@@ -84,11 +84,13 @@ jobs:
         env:
           LOCKFILES_AUTOFIXED: "${{ steps.lockfiles.outputs.autofix_started }}"
           FORMATTING_AUTOFIXED: "${{ steps.formatting.outputs.autofix_started }}"
+          FIX_AUTOFIXED: "${{ steps.fix.outputs.autofix_started }}"
         run: |
           set -euo pipefail
-          # If either autofix was started then fail here.
+          # If any autofix was started then fail here.
           [[ "${LOCKFILES_AUTOFIXED}" != "true" ]]
           [[ "${FORMATTING_AUTOFIXED}" != "true" ]]
+          [[ "${FIX_AUTOFIXED}" != "true" ]]
 
   # Call tests directly after running autofix. We use workflow_call so that the
   # tests run in the context of the pull_request or push ref. The workflow_run
