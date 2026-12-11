@@ -54,6 +54,9 @@ jobs:
   commitlint:
     uses: $/.github/workflows/workflow_call.commitlint.yml
 
+  eslint:
+    uses: $/.github/workflows/workflow_call.eslint.yml
+
   fixme:
     uses: $/.github/workflows/workflow_call.fixme.yml
 
