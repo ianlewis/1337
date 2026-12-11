@@ -135,8 +135,9 @@ fn defrag(blocks: &mut [Option<i64>]) {
         // The file is now at blocks[j..=k]
         let file_len = k - j + 1;
         let s = find_space(&blocks[i..j], file_len);
-        if let Some(s_index) = s {
+        if let Some(s_val) = s {
             // We found some open space. Move the file.
+            let s_index = i + s_val;
             for index in 0..file_len {
                 blocks[s_index + index] = blocks[j + index];
                 blocks[j + index] = None;
