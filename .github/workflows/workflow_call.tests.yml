@@ -32,7 +32,7 @@ concurrency:
 jobs:
   # integration tests
   ###############################
-  unit-test:
+  integration-test:
     uses: $/.github/workflows/workflow_call.integration-test.yml
     secrets:
       token: ${{ secrets.SOLUTIONS_TOKEN }} # Required for using environment secrets in workflow.
