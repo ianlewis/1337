@@ -14,6 +14,8 @@
 
 include ../include.mk
 
+SOLUTIONS_REPO ?= ../../advent-of-code-solutions
+
 ## Build
 #####################################################################
 
