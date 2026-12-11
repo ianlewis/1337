@@ -2,7 +2,7 @@
 name = "l337"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.86.0"
+rust-version = "1.100.1"
 
 [[bin]]
 name = "aoc2024-day1"
