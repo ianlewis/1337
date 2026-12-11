@@ -29,6 +29,7 @@ const (
 
 func isPalindrome(x int) bool {
 	y := strconv.Itoa(x)
+
 	var z strings.Builder
 
 	for i := len(y) - 1; i >= 0; i-- {
