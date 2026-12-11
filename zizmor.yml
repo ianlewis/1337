@@ -34,4 +34,4 @@ rules:
     ignore:
       # secrets: inherit is required to use environment secrets in reusable
       # workflows.
-      - pull_request.autofix.yml:103:11
+      - pull_request.autofix.yml:105:11
