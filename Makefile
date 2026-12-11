@@ -24,11 +24,18 @@ TESTCOUNT ?= 1
 all: test build ## Build everything.
 
 .PHONY: build
-build: rust-build ## Build all solutions.
+build: go-build rust-build ts-build ## Build all solutions.
 
+GO_SRCS = $(wildcard **/*.go)
 RUST_SRCS = $(wildcard **/*.rs)
 TS_SRCS = $(wildcard **/*.ts)
 
+.PHONY: go-build
+go-build: $(GO_SRCS) ## Build all Go targets.
+	@echo "Building all Go targets..."
+	go build ./...
+
+.PHONY: rust-build
 rust-build: $(RUST_SRCS) ## Build all Rust targets.
 	@echo "Building all Rust targets..."
 	cargo build
@@ -55,39 +62,19 @@ integration-test: ## Run integration tests.
 .PHONY: go-unit-test
 go-unit-test: ## Run Go unit tests.
 	@echo "Running Go unit tests..."
-	exit_code=0
-	proj_files=$$(
-		git ls-files --deduplicate \
-			'go.mod' '*/go.mod' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
-	)
-	for f in $${proj_files}; do
-		echo "Running unit tests for $${f}"
-		(
-			cd "$$(dirname "$${f}")"
-
-			if ! go mod vendor; then
-				exit_code=1
-				continue
-			fi
-
-			extraargs=""
-			if [ "$(OUTPUT_FORMAT)" == "github" ]; then
-				extraargs="-v"
-			fi
-
-			if ! go test \
-				$${extraargs} \
-				-mod=vendor \
-				-bench=. \
-				-count=$(TESTCOUNT) \
-				-benchtime=$(BENCHTIME) \
-				-run='^#' \
-				./...; then
-				exit_code=1
-			fi
-		)
-	done
+	go mod vendor
+	extraargs=""
+	if [ "$(OUTPUT_FORMAT)" == "github" ]; then
+		extraargs="-v"
+	fi
+	go test \
+		$${extraargs} \
+		-mod=vendor \
+		-race \
+		-coverprofile=coverage.out \
+		-coverpkg=./... \
+		-covermode=atomic \
+		./...
 
 .PHONY: rust-unit-test
 rust-unit-test: ## Run unit tests.
@@ -105,46 +92,22 @@ ts-unit-test: ## Run TypeScript unit tests.
 #####################################################################
 
 .PHONY: fix
-fix: go-fix golangci-lint-fix ## Runs all automated fixes
+fix: rust-fix go-fix golangci-lint-fix ## Runs all automated fixes
+
+.PHONY: rust-fix
+rust-fix: ## Fix Rust files using cargo fix.
+	@echo "Running clippy fix..."
+	cargo fix --allow-dirty --allow-staged
 
 .PHONY: go-fix
 go-fix: ## Runs go fix
 	@echo "Running go fix..."
-	exit_code=0
-	proj_files=$$(
-		git ls-files --deduplicate \
-			'go.mod' '*/go.mod' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
-	)
-	for f in $${proj_files}; do
-		echo "Running go fix for $${f}"
-		(
-			cd "$$(dirname "$${f}")"
-			if ! go fix ./...; then
-				exit_code=1
-			fi
-		)
-	done
+	go fix ./...
 
 .PHONY: golangci-lint-fix
 golangci-lint-fix: ## Runs golangci-lint --fix
 	@echo "Running golangci-lint --fix..."
-	exit_code=0
-	proj_files=$$(
-		git ls-files --deduplicate \
-			'go.mod' '*/go.mod' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
-	)
-	for f in $${proj_files}; do
-		echo "Running golangci-lint --fix for $${f}"
-		(
-			cd "$$(dirname "$${f}")"
-			# Get absolute path to .golangci.yml file
-			if ! golangci-lint run -c "$(MAKEFILE_ROOT)/.golangci.yml" --fix ./...; then
-				exit_code=1
-			fi
-		)
-	done
+	golangci-lint run -c .golangci.yml --fix ./...
 
 ## Formatting
 #####################################################################
@@ -155,43 +118,22 @@ format: js-format go-format json-format md-format rust-format ts-format yaml-for
 .PHONY: go-format
 go-format: $(AQUA_ROOT_DIR)/.installed ## Format Go files (gofumpt).
 	@echo "Formatting Go files..."
-	exit_code=0
-	proj_files=$$(
+	files=$$(
 		git ls-files --deduplicate \
-			'go.mod' '*/go.mod' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
+			'*.go'
 	)
-	for f in $${proj_files}; do
-		echo "Formatting Go files for $${f}"
-		(
-			cd "$$(dirname "$${f}")"
-
-			files=$$(
-				git ls-files --deduplicate '*.go'
-			)
-			if [ "$${files}" == "" ]; then
-				continue
-			fi
-
-			if ! gofumpt -l -w $${files}; then
-				exit_code=1
-			fi
-
-			if ! goimports -l -w $${files}; then
-				exit_code=1
-			fi
-
-			if ! gci write \
-					--skip-generated \
-					--skip-vendor \
-					-s standard \
-					-s default \
-					-s localmodule \
-					$${files}; then
-				exit_code=1
-			fi
-		)
-	done
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	gofumpt -l -w $${files}
+	goimports -l -w $${files}
+	gci write \
+		--skip-generated \
+		--skip-vendor \
+		-s standard \
+		-s default \
+		-s localmodule \
+		$${files}
 
 .PHONY: js-format
 js-format: $(REPO_ROOT)/node_modules/.installed ## Format YAML files.
@@ -476,25 +418,11 @@ format-check: ## Check that files are properly formatted.
 	git restore .
 	exit "$${exit_code}"
 
+
 .PHONY: golangci-lint
-golangci-lint: ## Runs golangci-lint
+golangci-lint: $(AQUA_ROOT_DIR)/.installed ## Runs the golangci-lint linter.
 	@echo "Running golangci-lint..."
-	exit_code=0
-	proj_files=$$(
-		git ls-files --deduplicate \
-			'go.mod' '*/go.mod' \
-			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
-	)
-	for f in $${proj_files}; do
-		echo "Running golangci-lint for $${f}"
-		(
-			cd "$$(dirname "$${f}")"
-			# Get absolute path to .golangci.yml file
-			if ! golangci-lint run -c "$(MAKEFILE_ROOT)/.golangci.yml" ./...; then
-				exit_code=1
-			fi
-		)
-	done
+	golangci-lint run -c .golangci.yml ./...
 
 .PHONY: markdownlint
 markdownlint: $(REPO_ROOT)/node_modules/.installed $(AQUA_ROOT_DIR)/.installed ## Runs the markdownlint linter.
