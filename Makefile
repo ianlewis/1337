@@ -57,7 +57,7 @@ unit-test: go-unit-test rust-unit-test ts-unit-test ## Run unit tests.
 .PHONY: integration-test
 integration-test: ## Run integration tests.
 	@echo "Running integration tests..."
-	$(MAKE) -C aoc2024 integration-tests
+	$(MAKE) -C aoc2024 integration-test
 
 .PHONY: go-unit-test
 go-unit-test: ## Run Go unit tests.
