@@ -234,7 +234,7 @@ rust-format: ## Runs rustfmt.
 	done
 
 .PHONY: ts-format
-ts-format: node_modules/.installed ## Format YAML files.
+ts-format: $(REPO_ROOT)/node_modules/.installed ## Format TypeScript files.
 	@echo "Formatting TypeScript files..."
 	loglevel="log"
 	if [ -n "$(DEBUG_LOGGING)" ]; then
