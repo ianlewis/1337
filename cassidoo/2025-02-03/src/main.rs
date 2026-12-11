@@ -31,7 +31,9 @@ fn div(l: i64, r: i64) -> i64 {
     l / r
 }
 
-fn evaluate_oper(s: &str) -> Result<fn(i64, i64) -> i64, Box<dyn std::error::Error>> {
+type Oper = fn(i64, i64) -> i64;
+
+fn evaluate_oper(s: &str) -> Result<Oper, Box<dyn std::error::Error>> {
     if s.len() != 1 {
         return Err("Invalid expression".into());
     }

@@ -135,9 +135,8 @@ fn defrag(blocks: &mut [Option<i64>]) {
         // The file is now at blocks[j..=k]
         let file_len = k - j + 1;
         let s = find_space(&blocks[i..j], file_len);
-        if s.is_some() {
+        if let Some(s_index) = s {
             // We found some open space. Move the file.
-            let s_index = i + s.unwrap();
             for index in 0..file_len {
                 blocks[s_index + index] = blocks[j + index];
                 blocks[j + index] = None;
@@ -151,8 +150,8 @@ fn defrag(blocks: &mut [Option<i64>]) {
 fn calc_checksum(blocks: &[Option<i64>]) -> i64 {
     let mut checksum = 0;
     for (i, n) in blocks.iter().enumerate() {
-        if n.is_some() {
-            checksum += i as i64 * n.unwrap();
+        if let Some(num) = n {
+            checksum += i as i64 * num;
         }
     }
 

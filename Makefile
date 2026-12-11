@@ -359,26 +359,62 @@ commitlint: $(REPO_ROOT)/node_modules/.installed ## Run commitlint linter.
 		--strict
 
 .PHONY: eslint
-eslint: ## Runs eslint linter.
+eslint: $(REPO_ROOT)/node_modules/.installed ## Runs eslint.
 	@echo "Running eslint..."
-	exit_code=0
+	extraargs=""
+	if [ -n "$(DEBUG_LOGGING)" ]; then
+		extraargs="--debug"
+	fi
 	files=$$(
 		git ls-files --deduplicate \
-			'package.json' '*/package.json' \
+			'*.js' \
+			'*.cjs' \
+			'*.mjs' \
+			'*.jsx' \
+			'*.mjsx' \
+			'*.ts' \
+			'*.cts' \
+			'*.mts' \
+			'*.tsx' \
+			'*.mtsx' \
 			| while IFS='' read -r f; do [ -f "$${f}" ] && echo "$${f}" || true; done
 	)
-	for f in $${files}; do
-		echo "Running eslint on $${f}"
-		if ! (
-			cd $$(dirname "$${f}")
-			npm clean-install
-			npm audit signatures
-			npm run lint
-		); then
-			exit_code=1
-		fi
-	done
-	exit "$${exit_code}"
+	if [ "$${files}" == "" ]; then
+		exit 0
+	fi
+	if [ "$(OUTPUT_FORMAT)" == "github" ]; then
+		exit_code=0
+		while IFS="" read -r p && [ -n "$${p}" ]; do
+			file=$$(echo "$${p}" | jq -c '.filePath // empty' | tr -d '"')
+			while IFS="" read -r m && [ -n "$${m}" ]; do
+				severity=$$(echo "$${m}" | jq -c '.severity // empty' | tr -d '"')
+				line=$$(echo "$${m}" | jq -c '.line // empty' | tr -d '"')
+				endline=$$(echo "$${m}" | jq -c '.endLine // empty' | tr -d '"')
+				col=$$(echo "$${m}" | jq -c '.column // empty' | tr -d '"')
+				endcol=$$(echo "$${m}" | jq -c '.endColumn // empty' | tr -d '"')
+				message=$$(echo "$${m}" | jq -c '.message // empty' | tr -d '"')
+				exit_code=1
+				case $${severity} in
+				"1")
+					echo "::warning file=$${file},line=$${line},endLine=$${endline},col=$${col},endColumn=$${endcol}::$${message}"
+					;;
+				"2")
+					echo "::error file=$${file},line=$${line},endLine=$${endline},col=$${col},endColumn=$${endcol}::$${message}"
+					;;
+				esac
+			done <<<$$(echo "$${p}" | jq -c '.messages[]')
+		done <<<$$($(REPO_ROOT)/node_modules/.bin/eslint \
+			--max-warnings 0 \
+			--format json \
+			$${extraargs} \
+			$${files} | jq -c '.[]')
+		exit "$${exit_code}"
+	else
+		$(REPO_ROOT)/node_modules/.bin/eslint \
+			--max-warnings 0 \
+			$${extraargs} \
+			$${files}
+	fi
 
 .PHONY: fixme
 fixme: $(AQUA_ROOT_DIR)/.installed ## Check for outstanding FIXMEs.
@@ -583,5 +619,7 @@ clean: clean-node-modules ## Delete temporary files.
 	$(RM) -r .venv
 	$(RM) -r .uv
 	$(RM) *.sarif.json
+	$(RM) -r vendor
+	$(RM) coverage.out
 	$(RM) target
 	$(RM) lib

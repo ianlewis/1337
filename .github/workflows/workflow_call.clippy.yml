@@ -34,12 +34,19 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      # FIXME: use a single Cargo.toml in the root of the repo?
-      - name: Install Rust toolchain
+      - name: Read rust-version from Cargo.toml
+        id: msrv
         run: |
-          rustup update --no-self-update 1.86.0
-          rustup component add --toolchain 1.86.0 clippy
-          rustup default 1.86.0
+          VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["rust-version"])')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain
+        env:
+          RUST_VERSION: ${{ steps.msrv.outputs.version }}
+        run: |
+          rustup update --no-self-update "${RUST_VERSION}"
+          rustup component add --toolchain "${RUST_VERSION}" clippy
+          rustup default "${RUST_VERSION}"
 
       - name: clippy
         env:

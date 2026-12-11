@@ -36,7 +36,6 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      # FIXME: use a single go.mod in the root of the repo.
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: "go.mod"
@@ -61,11 +60,18 @@ jobs:
           token: "${{ secrets.SOLUTIONS_TOKEN }}"
           persist-credentials: false
 
-      # FIXME: use a single Cargo.toml in the root of the repo?
-      - name: Install Rust toolchain
+      - name: Read rust-version from Cargo.toml
+        id: msrv
         run: |
-          rustup update --no-self-update 1.86.0
-          rustup default 1.86.0
+          VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["rust-version"])')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain
+        env:
+          RUST_VERSION: ${{ steps.msrv.outputs.version }}
+        run: |
+          rustup update --no-self-update "${RUST_VERSION}"
+          rustup default "${RUST_VERSION}"
 
       - run: |
           make integration-tests
@@ -78,10 +84,18 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - name: Install Rust toolchain
+      - name: Read rust-version from Cargo.toml
+        id: msrv
         run: |
-          rustup update --no-self-update 1.86.0
-          rustup default 1.86.0
+          VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["rust-version"])')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain
+        env:
+          RUST_VERSION: ${{ steps.msrv.outputs.version }}
+        run: |
+          rustup update --no-self-update "${RUST_VERSION}"
+          rustup default "${RUST_VERSION}"
 
       - run: |
           make rust-unit-test

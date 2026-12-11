@@ -20,7 +20,4 @@ function main(arr: string[]): number {
   return 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const arr = process.argv.slice(2);
-  main(arr);
-}
+main(process.argv.slice(2));

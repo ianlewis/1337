@@ -18,6 +18,8 @@
     "noUnusedParameters": false,
     "pretty": true,
     "resolveJsonModule": true,
+    // TODO(github.com/ianlewis/repo-template-ts/issues/109): Remove this option when possible.
+    "skipLibCheck": true,
     "strict": true,
     "strictNullChecks": true,
     "target": "ES2022"
