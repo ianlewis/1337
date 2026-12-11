@@ -105,7 +105,7 @@ go-fix: ## Runs go fix
 	go fix ./...
 
 .PHONY: golangci-lint-fix
-golangci-lint-fix: ## Runs golangci-lint --fix
+golangci-lint-fix: $(AQUA_ROOT_DIR)/.installed ## Runs golangci-lint --fix
 	@echo "Running golangci-lint --fix..."
 	golangci-lint run -c .golangci.yml --fix ./...
 
